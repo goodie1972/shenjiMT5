@@ -1,6 +1,6 @@
 # 契约一：策略接口契约（contract_strategy）
 
-- 版本：v1.0（2026-10-02）
+- 版本：v1.3（2026-10-11）
 - 状态：生效
 - 变更流程：改本文件必须同步改 `tests/test_contract_strategy.py` 与 `strategies/base.py`，版本号 +1，并在变更记录写明动机。
 - 血统：继承自旧库 `strategies/base.py` v2（六元组、get_indicator、bar1 纪律均经实盘验证），重新表述为 MT5 语义。
@@ -61,13 +61,13 @@ None                                                               # 无信号�
 - 策略内一切时间比较基于 **UTC 秒**（D1）；bar 时间 = 该 bar 开盘时刻（UTC）。
 - 禁止 `datetime.fromtimestamp(ts)`（本地时区泄漏）；统一用 `config.settings.utc_dt()`。
 
-## 4. 指标键白名单 v1（冻结自旧库 `_EA_CACHE_KEYS`，56 键）
+## 4. 指标键白名单（冻结自旧库 `_EA_CACHE_KEYS` 56 键；v1.3 增补后 58 核心键 + 12 派生键）
 
 > 键名是 MT4 版实盘用过的命名资产，原样继承；**数值实现**在 MT5 版全部本地计算（D7），与 EA 无关。
 
 ```
 rsi, rsi_5, rsi_10, mfi, bb, bb_width,
-ema_9, ema_21, ema_34, ema_50, ema_200,
+ema_9, ema_20, ema_21, ema_34, ema_50, ema_60, ema_200,
 sma_14, sma_20, sma_50,
 atr, atr_20, adx, pdi, ndi,
 macd, stoch_5_3_3, linear_reg_slope,
@@ -82,6 +82,8 @@ alligator_jaw, alligator_teeth, alligator_lips,
 gator_upper, gator_lower,
 fractal_upper, fractal_lower
 ```
+
+> v1.3 增补（核心键）：`ema_20`、`ema_60`——ema_regime_m30 策略的「状态轴」所需（sp/nsp = (ema20−ema60)/ATR）；MT4 标准公式，`engine/indicators` 已同步注册实现。白名单总数 67 → 69。
 
 补充键（旧库 TA-only 派生键照搬，`bb_mid` 为 MT5 版新增 = BB 中轨 SMA20 单值）：`stoch_rsi`、`stoch_k_prev`、`stoch_d_prev`、`candle_pattern_dir`、`candle_pattern_name`、`bbi`、`bb_mid`、`bb_mid_direction`、`trend`、`price_position`、`mfi_direction`、`rsi_dir_3bar`。
 
@@ -120,3 +122,4 @@ fractal_upper, fractal_lower
 | v1.0 | 2026-10-02 | 初版：自旧库 base.py v2 + 实盘审计结论重新表述 |
 | v1.1 | 2026-10-02 | 白名单补充键新增 `bb_mid`（BB 中轨单值；指标引擎实现时经三处同步登记） |
 | v1.2 | 2026-10-03 | S-1 明确 `None` 为合法返回（无信号）——影子运行实测暴露：旧库策略无信号返回 None，v1.1 表述会在 on_tick 误杀（fail-safe 兜住未崩引擎，但策略零信号） |
+| v1.3 | 2026-10-11 | 白名单增补核心键 `ema_20`、`ema_60`（ema_regime_m30 移植策略的框架前置，策略本体留档禁用；总数 67→69，冻结抽样测试同步 58+12） |

@@ -57,9 +57,9 @@ class TestWhitelist:
         assert s.get_indicator("rsi") == 25.5
 
     def test_frozen_key_inventory(self):
-        """56 核心键 + 派生键在位（契约 §4 锁定抽样）。"""
+        """58 核心键 + 12 派生键在位（契约 §4 v1.3 锁定）。"""
         core = {"rsi", "rsi_5", "rsi_10", "mfi", "bb", "bb_width",
-                "ema_9", "ema_21", "ema_34", "ema_50", "ema_200",
+                "ema_9", "ema_20", "ema_21", "ema_34", "ema_50", "ema_60", "ema_200",
                 "sma_14", "sma_20", "sma_50", "atr", "atr_20", "adx", "pdi", "ndi",
                 "macd", "stoch_5_3_3", "linear_reg_slope", "volume_sma_20", "close",
                 "cci", "cci_direction", "wpr", "demarker", "bulls_power", "bears_power",

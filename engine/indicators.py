@@ -1,7 +1,7 @@
 """engine/indicators.py — 本地指标引擎（T1.2，轨道1）。
 
 契约定位：
-- 白名单（strategies.base.INDICATOR_WHITELIST）不变；本引擎分两个实现层：
+- 白名单（strategies.base.INDICATOR_WHITELIST）为指标键的契约源；本引擎分两个实现层：
   * COMPUTED_KEYS — 已实现，bar1 值随缓存供给；
   * PENDING_KEYS  — 尚未实现。**策略请求 PENDING 键 = 报错**（fail-closed），
     绝不静默返回 None——旧库 kiss/goodma 因动态键静默 None 造成 23 天零成交。
@@ -64,7 +64,7 @@ def sma(df: pd.DataFrame, key: str) -> float:
     return float(_sma(df["close"], int(key.split("_")[1])).iloc[-1])
 
 
-_bind(("ema_9", "ema_21", "ema_34", "ema_50", "ema_200"), ema)
+_bind(("ema_9", "ema_20", "ema_21", "ema_34", "ema_50", "ema_60", "ema_200"), ema)
 _bind(("sma_14", "sma_20", "sma_50"), sma)
 
 

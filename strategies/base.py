@@ -16,12 +16,13 @@ from config import settings
 
 logger = logging.getLogger(__name__)
 
-STRATEGY_BASE_VERSION = "v1"
+STRATEGY_BASE_VERSION = "v1.1"
 
 # ── INV-S2 指标键白名单（冻结自旧库 _EA_CACHE_KEYS 56 键 + TA-only 派生键）──
 INDICATOR_WHITELIST: frozenset[str] = frozenset({
     "rsi", "rsi_5", "rsi_10", "mfi", "bb", "bb_width",
-    "ema_9", "ema_21", "ema_34", "ema_50", "ema_200",
+    # ema_20 / ema_60：v1.1 新增（EMA regime 策略所需；engine/indicators 同版本已实现）
+    "ema_9", "ema_20", "ema_21", "ema_34", "ema_50", "ema_60", "ema_200",
     "sma_14", "sma_20", "sma_50",
     "atr", "atr_20", "adx", "pdi", "ndi",
     "macd", "stoch_5_3_3", "linear_reg_slope",
@@ -100,11 +101,51 @@ class BaseStrategy(abc.ABC):
                 "新键必须走契约变更流程，禁止自算指标。")
         return self._cached_indicators.get(name)
 
+    SERIES_DB_LOOKBACK = 120   # 单次回查 DB 的最近根数上限
+
+    def _series_rows(self, name: str, limit: int) -> list:
+        """按 bar1 缓存的 DB 回查（同一闭合 bar 只查一次，不是每 tick 都查）。"""
+        bar_time = self.candles[-2].time if len(self.candles) >= 2 else None
+        if self._series_cache_bar != bar_time:
+            self._series_cache = {}
+            self._series_cache_bar = bar_time
+        key = (name, int(limit))
+        if key in self._series_cache:
+            return self._series_cache[key]
+        try:
+            from data import database as db
+            rows = db.get_recent_indicators(self.timeframe, name, int(limit))
+        except Exception as e:                       # DB 不可用 → 返回空，调用方判长度
+            logger.debug("[Series] %s %s DB 回读失败: %s", self.name, self.timeframe, e)
+            rows = []
+        self._series_cache[key] = rows
+        return rows
+
     def get_indicator_series(self, name: str, n: int = 10) -> list:
-        """指标历史序列（旧→新，末项 = 当前 bar1）。M1 由 indicator_snapshots 支撑。"""
+        """指标历史序列（旧→新，末项 = 当前 bar1）。
+
+        数据源：indicator_snapshots 窄表（每闭合 bar 一批，由 engine/data_factory 写入）。
+        与 get_indicator 的差别：get_indicator 只有「当前已闭合 K 线」一个数，本接口返回
+        最近 n 根已闭合 K 线的同名指标，供策略做斜率 / 持续性 / 背离判定。
+
+        注意（INV-S1）：
+          - 只含已闭合 bar（引擎入库前已砍 forming bar，见 engine/data_factory.pull_timeframe）。
+          - 末项强制用内存实时值覆盖，抵消 DB 写入的时序偏差。
+          - DB 缺根的会被跳过，返回长度可能 < n，调用方必须判长度。
+        """
         if name not in INDICATOR_WHITELIST:
             raise KeyError(f"[{self.name}] 指标键 '{name}' 不在白名单（INV-S2）")
-        return []
+        n = max(1, int(n))
+        rows = self._series_rows(name, min(n + 1, self.SERIES_DB_LOOKBACK))
+        vals = [r["value"] for r in rows if r.get("value") is not None]
+        vals = vals[-n:]
+        cur = self.get_indicator(name)
+        if cur is not None:
+            if vals:
+                vals[-1] = cur
+            else:
+                vals.append(cur)
+        return vals
 
     def get_close_prices(self) -> list[float]:
         return [c.close for c in self.candles]

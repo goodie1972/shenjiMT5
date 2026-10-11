@@ -46,10 +46,10 @@ def main() -> int:
     parser.add_argument("--smoke", action="store_true", help="启用 smoke 冒烟策略池")
     parser.add_argument("--followave", action="store_true",
                         help="启用 m15/m30_followave（M3 影子运行，demo 0.01 手）")
-parser.add_argument("--force", action="store_true", help="启动后立即强制全扫描一次")
-parser.add_argument("--duration", type=int, default=0, help="运行秒数（0=常驻）")
-parser.add_argument("--mode", default=None, choices=[None, "demo", "live"],
-                    help="交易模式覆盖；缺省读系统设定 runtime_config risk.engine_mode")
+    parser.add_argument("--force", action="store_true", help="启动后立即强制全扫描一次")
+    parser.add_argument("--duration", type=int, default=0, help="运行秒数（0=常驻）")
+    parser.add_argument("--mode", default=None, choices=[None, "demo", "live"],
+                        help="交易模式覆盖；缺省读系统设定 runtime_config risk.engine_mode")
     args = parser.parse_args()
 
     if args.mode == "live":
