@@ -34,7 +34,8 @@ def _read_state() -> dict | None:
 @router.get("/copilot/state")
 def api_copilot_state():
     state = _read_state()
-    if state is None:
+    if not isinstance(state, dict):
+        # 畸形/损坏的结论文件按"无结论"降级（对抗性：数组/标量/损坏字节不放大）
         return {"status": "empty", "state": None}
     return {"status": "ok", "state": state}
 
@@ -82,7 +83,7 @@ def api_copilot_record(name: str):
 @router.post("/copilot/analyze")
 def api_copilot_analyze(body: dict | None = None):
     body = body or {}
-    tf = body.get("tf", "M15")
+    tf = str(body.get("tf", "M15"))[:64]          # 对抗性封顶：任意类型/超长输入不放大
     try:
         from copilot.orchestrator import AnalysisPipeline  # noqa: F401
     except Exception:

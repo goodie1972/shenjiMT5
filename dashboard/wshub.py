@@ -30,14 +30,19 @@ def capture_loop() -> None:
 
 
 def broadcast_threadsafe(channel: str, data) -> None:
-    """非 asyncio 线程（copilot 服务线程）的安全推送；loop 未就绪/已关闭则静默丢弃。"""
+    """非 asyncio 线程（copilot 服务线程）的安全推送；loop 未就绪/已关闭则静默丢弃。
+
+    对抗性加固：广播协程的任何异常（如 data 不可 JSON 序列化）都经 done-callback
+    消化——推送是尽力而为，绝不反噬调用线程，也不产生 unretrieved-future 告警。
+    """
     loop = _loop
     if loop is None or loop.is_closed():
         return
     try:
-        asyncio.run_coroutine_threadsafe(broadcast(channel, data), loop)
+        fut = asyncio.run_coroutine_threadsafe(broadcast(channel, data), loop)
     except RuntimeError:
-        pass
+        return
+    fut.add_done_callback(lambda f: f.exception())
 
 
 async def register(ws: WebSocket) -> None:
