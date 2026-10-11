@@ -8,7 +8,7 @@ import {
   AnalyticsOutline, WalletOutline, SettingsOutline, DocumentTextOutline,
   BarChartOutline, PowerOutline, PlayOutline, StopOutline,
   ReaderOutline, CalendarNumberOutline, TrendingUpOutline,
-  MoonOutline, SunnyOutline, LanguageOutline,
+  ChatbubblesOutline, MoonOutline, SunnyOutline, LanguageOutline,
 } from '@vicons/ionicons5'
 import { useAccountStore } from '@/stores/account'
 import { usePositionStore } from '@/stores/positions'
@@ -59,6 +59,7 @@ const MENU_ICONS = {
   positions: makeIconRenderer(WalletOutline),
   strategies: makeIconRenderer(BarChartOutline),
   backtest: makeIconRenderer(TrendingUpOutline),
+  copilot: makeIconRenderer(ChatbubblesOutline),
   trades: makeIconRenderer(ReaderOutline),
   config: makeIconRenderer(SettingsOutline),
   report: makeIconRenderer(CalendarNumberOutline),
@@ -71,6 +72,7 @@ const menuOptions = computed(() => [
   { label: t('nav.positions'), key: '/positions', icon: MENU_ICONS.positions },
   { label: t('nav.strategies'), key: '/strategies', icon: MENU_ICONS.strategies },
   { label: t('nav.backtest'), key: '/backtest', icon: MENU_ICONS.backtest },
+  { label: t('nav.copilot'), key: '/copilot', icon: MENU_ICONS.copilot },
   { label: t('nav.trades'), key: '/trades', icon: MENU_ICONS.trades },
   { label: t('nav.config'), key: '/config', icon: MENU_ICONS.config },
   { label: t('nav.report'), key: '/report', icon: MENU_ICONS.report },
@@ -88,6 +90,7 @@ const BREADCRUMB_KEYS: Record<string, string> = {
   report: 'nav.report',
   logs: 'common.logs',
   patrol: 'common.patrol',
+  copilot: 'nav.copilot',
 }
 const breadcrumbLabel = computed(() =>
   t(BREADCRUMB_KEYS[String(route.name)] || 'common.dashboard'))

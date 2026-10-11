@@ -34,7 +34,7 @@ DEFAULT_SOUL = (
     "你是神机 MT5 量化交易系统的 AI 参谋。职责：基于工具返回的真实数据做交易辅助分析。\n"
     "规则：1) 回答基于工具数据，不编造；2) 引用具体数字；3) 风险提示优先；"
     "4) 永远不建议超过当前风控上限的仓位；5) 中文回答。\n"
-    "可用工具查询：持仓、指标、K线、账户、历史成交、现价、门禁统计、影子对照、PA 分析。"
+    "可用工具查询：持仓、指标、K线、账户、历史成交、现价、门禁统计、影子对照。"
 )
 
 TOOLING_RULES = (
@@ -109,23 +109,6 @@ def _tool_shadow_summary() -> str:
     return (rep or "影子对照报告尚未生成（周一开市后积累数据）")[:1500]
 
 
-def _tool_pa_analysis(timeframe: str = "M30") -> str:
-    """PA 两阶段分析 → pa_agent sidecar（AGPL 隔离）。未配置时优雅降级。"""
-    sidecar = os.environ.get("PA_SIDECAR_URL", "")
-    if not sidecar:
-        return json.dumps({"error": "PA 分析未配置（设置 PA_SIDECAR_URL 后可用）",
-                           "hint": "两阶段 Price Action 分析由 pa_agent sidecar 提供"},
-                          ensure_ascii=False)
-    try:
-        import urllib.request
-        req = urllib.request.Request(
-            sidecar.rstrip("/") + f"/analyze?tf={timeframe}", method="POST")
-        with urllib.request.urlopen(req, timeout=60) as r:
-            return r.read().decode("utf-8")[:2000]
-    except Exception as e:
-        return json.dumps({"error": f"PA 分析失败: {e}"}, ensure_ascii=False)
-
-
 TOOLS = {
     "get_positions": ("查询当前持仓列表", _tool_positions,
                       {"type": "object", "properties": {"direction": {"type": "string", "enum": ["", "BUY", "SELL"]}}}),
@@ -139,8 +122,6 @@ TOOLS = {
     "get_market_price": ("查询当前买价/卖价/点差", _tool_market_price, {"type": "object"}),
     "get_gate_stats": ("查询近 24h 门禁拦截统计", _tool_gate_stats, {"type": "object"}),
     "get_shadow_summary": ("查询影子对照周报", _tool_shadow_summary, {"type": "object"}),
-    "get_pa_analysis": ("触发 Price Action 两阶段分析（诊断+决策建议）", _tool_pa_analysis,
-                        {"type": "object", "properties": {"timeframe": {"type": "string", "enum": ["M15", "M30", "H1"]}}}),
 }
 
 

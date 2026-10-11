@@ -15,6 +15,7 @@ a = Analysis(
         ('web/dist', 'web/dist'),                          # fork 前端 SPA
         ('dashboard/templates', 'dashboard/templates'),
         ('dashboard/static', 'dashboard/static'),
+        ('copilot/templates', 'copilot/templates'),        # 交易搭子提示词模板（只读资产）
     ],
     hiddenimports=[
         'uvicorn', 'uvicorn.logging', 'uvicorn.loops', 'uvicorn.loops.auto',

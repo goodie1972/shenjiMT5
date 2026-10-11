@@ -1,6 +1,6 @@
 // REST API 客户端
 import axios from 'axios'
-import type { AccountInfo, Position, Candle, TickPrice, LogEntry, EngineStatus, BacktestRequest, BacktestJob, BacktestResult, BacktestHistoryItem, ClosedTrade, TradeStats, TradeAnalysis, LlmStatus, ExternalDataCoverage } from '@/types'
+import type { AccountInfo, Position, Candle, TickPrice, LogEntry, EngineStatus, BacktestRequest, BacktestJob, BacktestResult, BacktestHistoryItem, ClosedTrade, TradeStats, TradeAnalysis, LlmStatus, ExternalDataCoverage, CopilotState, CopilotRecordSummary } from '@/types'
 
 const http = axios.create({
   baseURL: '/api',
@@ -471,5 +471,26 @@ export async function getBiasState(): Promise<BiasState> {
 
 export async function forceRefreshBias(): Promise<{ direction: string | null; full: BiasState }> {
   const { data } = await http.post('/version/bias-state/refresh')
+  return data
+}
+
+// === 交易搭子（trader's copilot）===
+export async function getCopilotState(): Promise<{ status: string; state: CopilotState | null }> {
+  const { data } = await http.get('/copilot/state')
+  return data
+}
+
+export async function getCopilotRecords(limit = 50): Promise<{ status: string; records: CopilotRecordSummary[] }> {
+  const { data } = await http.get('/copilot/records', { params: { limit } })
+  return data
+}
+
+export async function getCopilotRecord(name: string): Promise<Record<string, any>> {
+  const { data } = await http.get(`/copilot/records/${encodeURIComponent(name)}`)
+  return data
+}
+
+export async function runCopilotAnalysis(tf = 'M15'): Promise<{ status: string; detail?: string }> {
+  const { data } = await http.post('/copilot/analyze', { tf })
   return data
 }

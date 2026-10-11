@@ -83,9 +83,9 @@ GET /api/shadow/weekly → 读最新 shadow_weekly_*.md
 
 ---
 
-# v3 路线图 — 三大中心移植 + PA_Agent 集成（2026-10-03 规划）
+# v3 路线图 — 三大中心移植 + 价格行为分析集成（2026-10-03 规划；分析模块现定名交易搭子 /copilot）
 
-> 用户裁定：v2 太简单，"不如直接用 MT5 终端"。要求参照旧库三大中心（交易中心/策略中心/回测中心）扩展，并评估 PA_Agent 集成。经两轮深度探索（旧库 dashboard 49 组件/120 端点全量盘点；PA_Agent 147 模块架构分析），规划如下。
+> 用户裁定：v2 太简单，"不如直接用 MT5 终端"。要求参照旧库三大中心（交易中心/策略中心/回测中心）扩展，并评估上游价格行为分析工具集成。经两轮深度探索（旧库 dashboard 49 组件/120 端点全量盘点；上游 147 模块架构分析），规划如下。
 
 ## 7.1 旧库三大中心功能盘点与取舍
 
@@ -124,12 +124,12 @@ GET /api/shadow/weekly → 读最新 shadow_weekly_*.md
 
 **AI 对话子系统与纸面交易**（v3.1 修订）：这两个不是"被取代物"，而是**自建 AI 底座与纸面模式的架构蓝本**——见 §7.2/§7.5（经 2026-10-04 深度研究修订）。
 
-## 7.2 AI 底座（自建 agent 框架，clean-room 旧库设计）+ PA_Agent 作为技能
+## 7.2 AI 底座（自建 agent 框架，clean-room 旧库设计）+ 上游价格行为分析作为技能
 
 ### 7.2.1 架构关系（v3.1 修正，用户指正）
 
 > **旧库 agent 子系统 = AI 底座**（工具调用架构，能真正查引擎数据、能对话）；
-> **PA_Agent = 底座上的一个分析技能**（它刻意禁用工具调用，`tool_choice:"none"`，
+> **上游分析工具 = 底座上的一个分析技能**（它刻意禁用工具调用，`tool_choice:"none"`，
 > 设计就是"喂数据→回 JSON"——两阶段分析做成底座上的注册工具 + SKILL.md 提示包，
 > 而不是绕过底座的独立页面）。
 
@@ -148,23 +148,25 @@ GET /api/shadow/weekly → 读最新 shadow_weekly_*.md
 | Skills | SKILL.md = 纯提示包（frontmatter+方法论正文）；聊天只注入摘要不注正文（旧库缺陷） | skill_loader | 照搬概念，**修正：启用技能注入全文** |
 | Memory | 每轮后台 LLM 抽取偏好 → 全局滚动 memory.md（≤2000 字符）→ 注入【长期记忆】 | 139 行 | 照搬（自包含、便宜） |
 
-**内置工具集（MT5 版）**：旧库 5 个 + 新增——`get_candles(tf,limit)`、`get_pa_analysis(timeframe)`（→PA sidecar，见 7.2.2）、`get_gate_stats()`、`get_shadow_summary()`。全部只读；**AI 永远不下单**（工具纪律块代码级注入，用户改 soul.md 也删不掉——旧库 v3 设计，照搬）。
+**内置工具集（MT5 版）**：旧库 5 个 + 新增——`get_candles(tf,limit)`、`get_gate_stats()`、`get_shadow_summary()`。全部只读；**AI 永远不下单**（工具纪律块代码级注入，用户改 soul.md 也删不掉——旧库 v3 设计，照搬）。
 
 **旧库两个反面教材（新库直接修正）**：① 工具经 `sys.modules["dashboard.backend.main"].engine_runner` 摸全局单例（v2 修复过一次，context_builder 又犯）→ 新库**显式依赖注入**；② symbol 硬编码散布 → 统一 settings。
 
-### 7.2.2 PA_Agent 在底座中的位置（AGPL 合规路线不变）
+### 7.2.2 上游价格行为分析在底座中的位置（历史方案存档）
+
+> **2026-10-11 更新**：本节 sidecar 方案已否决；价格行为分析以自包含模块「交易搭子」（`copilot/`，导航栏 `/copilot`）落地，不并入 agent。以下为历史方案存档（名称已去化）。
 
 ```
 面板「AI 参谋」页（SSE 聊天）
    │ 用户提问 → agent 循环（自建底座）
    │   ├─ 工具：get_positions / get_indicators / get_trades_history / ...
-   │   └─ 工具：get_pa_analysis(tf) ──HTTP──▶ pa_agent sidecar（独立 venv/进程，AGPL 隔离）
+   │   └─ 工具：外部分析调用(tf) ──HTTP──▶ 上游 sidecar（独立 venv/进程，AGPL 隔离）【旧方案，已否决】
    │                                             │ TwoStageOrchestrator 两阶段分析
    ◀── 流式回答（含 PA 决策 JSON 引用）◀─────────┘ 决策树/置信度
 ```
 
-- sidecar 独立 venv/进程、不修改 pa_agent 源码（AGPL 合规）；决策 JSON 落 `ai_analysis` 表，与实际走势长期对比
-- PA 方法论另做成 `skills/pa_analysis/SKILL.md` 提示包（**修正旧库缺陷：启用技能注入全文**）
+- sidecar 独立 venv/进程、不修改上游源码（AGPL 合规）；决策 JSON 落 `ai_analysis` 表，与实际走势长期对比【旧方案，已否决】
+- 价格行为方法论另做成 `skills/price_action/SKILL.md` 提示包（**修正旧库缺陷：启用技能注入全文**）【旧方案，现由交易搭子模板承担】
 - 分析计算（结构/BOS/供需区）做成可测试的纯 Python（无 LLM），由工具返回紧凑 JSON——LLM 只做解读
 
 ## 7.5 纸面交易移植（paper_sim，v3.1 新增）
@@ -188,7 +190,7 @@ GET /api/shadow/weekly → 读最新 shadow_weekly_*.md
 | D3 回测中心 | 回测公共框架抽取（数据/口径/ex-riding/报告层）+ 作业 API（submit/status/results/history，**子进程执行**）+ 回测页（四口径 + 成本敏感性 + 权益/明细） | ~2.5 天 | 无 |
 | D4 纸面模式 | `engine/paper_sim.py` 装饰器桥（照搬语义+修正 10 债）+ mode 配置（demo/paper 双模式，显式门禁 flags）+ 面板模式切换 + `paper_trades` 表 | ~2 天 | 无 |
 | D5 AI 底座 | 自建 agent 框架（聊天循环 SSE/工具注册表/执行门面/会话表/provider 最小层/prompt 组装/persona+memory+skills）+ 内置工具 5+3 + 「AI 参谋」聊天页 | ~2.5 天 | D4（工具查纸面/引擎数据） |
-| D6 PA 技能 | pa_agent sidecar（独立 venv，AGPL 隔离）+ `get_pa_analysis` 工具 + `skills/pa_analysis/SKILL.md` + `ai_analysis` 表 | ~2 天（sidecar 调试是主要变数） | D5 + LLM API key |
+| D6 价格行为分析 | ~~sidecar~~ 已改为独立模块交易搭子（copilot/，/copilot 路由 + WS copilot + copilot_api） | 4–6 周（见 copilot/docs/移植研究.md） | 独立于 D5 |
 | D7 日报/周报页 + 新闻日历 | journal 聚合日报；ForexFactory 抓取 + G1 接线 | ~1.5 天 | D1 |
 | D8 App 增强 | PWA 图标/安装提示 → TWA 套壳 APK（视需求） | ~1 天 | D1~D3 |
 
@@ -220,6 +222,6 @@ Vue/构建链、Tauri/PyInstaller 打包、自动更新器、策略上传端点�
 |------|------|------|
 | v1.0 | 2026-10-02 | 初版：PWA 优先路线 |
 | v2.0 | 2026-10-03 | U1~U3 交付（FastAPI+HTMX+ECharts 三页面），Playwright 29 断言 |
-| v3.0 | 2026-10-03 | 用户裁定 v2 太简单；经旧库 dashboard 与 PA_Agent 深度探索，规划三大中心移植（D1~D3）+ PA_Agent sidecar 集成（D4，AGPL 合规路线）+ 日报/新闻/App 增强（D5~D6） |
-| v3.2 | 2026-10-04 | 用户二次裁定：影子对照不为独立导航项——并入「日报周报」页作为 Tab（E 微调层已演示注入卡片）；AI 参谋不新增页面——**升级现有 AI agent**（routes/ai.py + services/agent/*）的工具集（get_pa_analysis/get_gate_stats/get_shadow_summary/get_candles）+ PA 技能包 + soul.md 更新为 MT5 语义，FortuneCat/AiChatPanel 入口保留。D6 内容相应并入 D5；E 微调层 override.js v2 已验证（日报周报页注入 ✓） |
+| v3.0 | 2026-10-03 | 用户裁定 v2 太简单；经旧库 dashboard 与上游分析工具深度探索，规划三大中心移植（D1~D3）+ 价格行为分析集成（D4，后改为独立模块路线）+ 日报/新闻/App 增强（D5~D6） |
+| v3.2 | 2026-10-04 | 用户二次裁定：影子对照不为独立导航项——并入「日报周报」页作为 Tab（E 微调层已演示注入卡片）；AI 参谋不新增页面——**升级现有 AI agent**（routes/ai.py + services/agent/*）的工具集（get_gate_stats/get_shadow_summary/get_candles）+ 价格行为技能包 + soul.md 更新为 MT5 语义，FortuneCat/AiChatPanel 入口保留。D6 内容相应并入 D5；E 微调层 override.js v2 已验证（日报周报页注入 ✓） |
 | v3.1 | 2026-10-04 | 用户指正方向：旧库 agent 子系统是 AI 底座（工具调用架构）而非被取代物——v3.1 重写 §7.2（自建 agent 框架 clean-room 蓝本：逐构件规模/取舍/旧库 bug 清单，PA 降为底座上的工具+技能）；新增 §7.5 纸面交易移植（PaperBridge 语义精确盘点 + 10 项缺陷修正清单 + 13 条移植清单）；分期改 D1~D7（纸面模式提前至 D4） |

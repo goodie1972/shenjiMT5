@@ -59,8 +59,37 @@ export interface EngineStatus {
 }
 
 export interface WsMessage {
-  channel: 'prices' | 'positions' | 'account' | 'signals' | 'logs' | 'status'
+  channel: 'prices' | 'positions' | 'account' | 'signals' | 'logs' | 'status' | 'copilot'
   data: any
+}
+
+// 交易搭子（trader's copilot）
+export interface CopilotState {
+  direction?: string
+  regime?: string
+  confidence?: number
+  record_path?: string
+  updated_at?: string
+  reason?: string
+}
+
+export interface CopilotRecordSummary {
+  name: string
+  ts?: string
+  tf?: string
+  direction?: string | null
+  regime?: string | null
+  outcome?: string | null
+}
+
+export interface CopilotStreamEvent {
+  type: string
+  stage?: string
+  text?: string
+  retry?: number
+  error?: string
+  ts?: number
+  [k: string]: any
 }
 
 export type EngineStatusType = 'running' | 'stopped' | 'uninitialized' | 'error'

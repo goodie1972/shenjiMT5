@@ -20,7 +20,7 @@
 | 10 | `/api/reports/*`、影子对照 Tab | 日报周报 | **✅ 已实现**（ue3_api：日报生成/列表/详情；影子 Tab 前端注入已演示） | ✅ |
 | 11 | `/api/backtest/*`（run/status/results/history/indicators） | 回测中心 | **✅ 已实现**（job_runner 子进程作业，实测 M30/M15 作业完成） | ✅ |
 | 12 | `/api/news/calendar`、`/api/news/gold` | 新闻日历/G1 | **占位**（诚实空日历；真实数据源后置） | 后置 |
-| 13 | `/api/ai/*`（chat SSE/persona/skills/agent-settings）+ `/api/llm/*` | AI agent | **✅ 已实现**（dashboard/ai_api.py：9 工具注册表+SSE 工具循环+会话+persona；provider=env/文件最小层；get_pa_analysis 带 sidecar 优雅降级） | ✅ |
+| 13 | `/api/ai/*`（chat SSE/persona/skills/agent-settings）+ `/api/llm/*` | AI agent | **✅ 已实现**（dashboard/ai_api.py：8 工具注册表+SSE 工具循环+会话+persona；provider=env/文件最小层） | ✅ |
 | 14 | `/api/mcp/*`、`/api/ai/skill-store/*` | MCP/技能市场 | **决策不做**（v1；需要时按旧库 682 行设计加回） | — |
 | 15 | `/api/version/*` + 自动更新 | 更新器 | **决策不做** | — |
 

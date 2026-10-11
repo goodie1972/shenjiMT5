@@ -12,6 +12,7 @@ token 认证：设环境变量 DASHBOARD_TOKEN 后启用（?token= 或 Cookie）
 from __future__ import annotations
 
 import os
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request, WebSocket
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -23,6 +24,7 @@ from dashboard.legacy_api import router as legacy_router
 from dashboard.ue2_api import router as ue2_router
 from dashboard.ue3_api import router as ue3_router
 from dashboard.ai_api import router as ai_router
+from dashboard.copilot_api import router as copilot_router
 
 # PyInstaller 打包态：__file__ 在 _MEIPASS 解包目录内 → 资产随 datas 走
 if getattr(__import__("sys"), "frozen", False):
@@ -35,7 +37,15 @@ else:
     WEB_DIST = os.path.join(REPO_ROOT, "web", "dist")
 HAS_WEB_DIST = os.path.exists(os.path.join(WEB_DIST, "index.html"))
 
-app = FastAPI(title="神机 MT5", docs_url=None, redoc_url=None)
+# ── lifespan：捕获事件循环句柄（copilot 服务线程经 wshub.broadcast_threadsafe 推流）──
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    from dashboard import wshub
+    wshub.capture_loop()
+    yield
+
+
+app = FastAPI(title="神机 MT5", docs_url=None, redoc_url=None, lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=os.path.join(HERE, "static")), name="static")
 if HAS_WEB_DIST:
     app.mount("/assets", StaticFiles(directory=os.path.join(WEB_DIST, "assets")), name="spa-assets")
@@ -58,6 +68,8 @@ app.include_router(legacy_router)
 app.include_router(ue2_router)
 app.include_router(ue3_router)
 app.include_router(ai_router)
+app.include_router(copilot_router)
+
 
 # ── token 认证（可选）────────────────────────────────────────
 _TOKEN = os.environ.get("DASHBOARD_TOKEN", "")

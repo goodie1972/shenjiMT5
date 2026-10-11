@@ -18,7 +18,7 @@
   ├─ 交易中心    /trading     持仓管理（平仓/改SLTP）+ 手动开单(默认隐藏) + 引擎启停 + 健康巡检
   ├─ 策略中心    /strategies  策略池卡片 + 每策略 stats + 池编辑 + changelog
   ├─ 回测中心    /backtest    作业提交/进度/结果（四口径+成本敏感性+权益+明细）+ 历史
-  ├─ AI 参谋     /ai          聊天（SSE）+ 工具调用过程 + PA 分析触发 + ai_analysis 历史
+  ├─ AI 参谋     /ai          聊天（SSE）+ 工具调用过程 + ai_analysis 历史；价格行为分析见 /copilot 交易搭子
   ├─ 影子对照    /shadow      MT5vsMT4 图表 + 周报 + 晋升跟踪
   └─ 日报·设置   /reports     日报周报 + 风控参数只读视图 + persona/技能管理（D5/D7）
 ```
@@ -38,7 +38,7 @@
 | D3 回测作业/四口径/成本敏感性 | 回测中心 | JobForm + ProgressBar + EquityChart + SensitivityTable + TradesTable |
 | D4 纸面模式切换/纸面成交 | 交易中心(模式切换) + 流水(mode 列) | ModeSwitch + PaperBadge |
 | D5 AI 聊天/工具调用过程 | AI 参谋 | ChatPanel(SSE) + ToolCallTrace + PersonaEditor |
-| D6 PA 分析触发/决策树 | AI 参谋页内 Tab | PATrigger + DecisionTree + AnalysisHistory |
+| D6 价格行为分析（已落地为交易搭子） | 独立导航模块 /copilot | CopilotView + dashboard/copilot_api.py + WS copilot |
 | D7 日报/风控参数视图 | 日报·设置 | ReportList + RiskParamsTable(只读) |
 | 影子对照（M3） | 影子对照 | ShadowChart + WeeklyReport |
 

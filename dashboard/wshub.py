@@ -20,6 +20,24 @@ logger = logging.getLogger(__name__)
 
 _connections: set[WebSocket] = set()
 _broadcaster_started = False
+_loop: asyncio.AbstractEventLoop | None = None
+
+
+def capture_loop() -> None:
+    """捕获面板进程的事件循环（app 启动时调用一次），供后台线程推流。"""
+    global _loop
+    _loop = asyncio.get_running_loop()
+
+
+def broadcast_threadsafe(channel: str, data) -> None:
+    """非 asyncio 线程（copilot 服务线程）的安全推送；loop 未就绪/已关闭则静默丢弃。"""
+    loop = _loop
+    if loop is None or loop.is_closed():
+        return
+    try:
+        asyncio.run_coroutine_threadsafe(broadcast(channel, data), loop)
+    except RuntimeError:
+        pass
 
 
 async def register(ws: WebSocket) -> None:
