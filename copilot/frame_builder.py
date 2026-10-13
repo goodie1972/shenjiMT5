@@ -1,10 +1,66 @@
-"""阶段0：L1 闭合棒 → 分析帧（Bar / Frame）。
+"""L1 闭合棒 -> 分析帧（Bar / Frame）。"""
 
-职责（见 docs/移植研究.md §4.2）：
-- 从 data.database.get_candles 取该周期最近 N 根**收盘**棒（分析硬语义：只用收盘棒，无需 forming bar）；
-- 组成 Bar(seq, ts_open, ohlcv, closed)：seq=1 为最新收盘（B1，与宿主 INV-S1 的 bar1 口径一致），seq 递增；B0(forming) 不入帧；
-- 自算 EMA20 / ATR14（Wilder；宿主缓存是指标白名单 ema_21/atr，不能直接用）；
-- 分析门槛：≥20 根收盘棒且 EMA/ATR 非 NaN，否则抛 InsufficientData。
+from __future__ import annotations
 
-注意：窗口切分一律用 B 序号（免疫服务器偏移）；展示层才转本地时间（settings.SERVER_OFFSET_PATH 校准值）。
-"""
+from dataclasses import dataclass
+from typing import List, Tuple
+
+import numpy as np
+
+from data.database import get_candles
+
+
+@dataclass
+class Bar:
+    seq: int
+    ts_open: int
+    ohlcv: Tuple[float, float, float, float]
+    closed: bool
+
+
+@dataclass
+class Frame:
+    candles: int
+    ema20: float
+    atr14: float
+
+
+class InsufficientData(RuntimeError):
+    pass
+
+
+def _wilder_ema(values, period):
+    if len(values) < period:
+        return float("nan")
+    s = sum(values[:period]) / period
+    for v in values[period:]:
+        s = s * (period - 1) / period + v / period
+    return s
+
+
+def _calc_atr(candles, period):
+    if len(candles) < 2:
+        return float("nan")
+    trs = []
+    for i, (o, h, l, c) in enumerate(candles):
+        if i == 0:
+            trs.append(h - l)
+        else:
+            pc = candles[i - 1][3]
+            trs.append(max(h - l, abs(h - pc), abs(l - pc)))
+    return _wilder_ema(trs, period)
+
+
+def build_frame(tf="M15", count=100):
+    raw = get_candles(tf, count + 1)
+    if len(raw) < count:
+        raise InsufficientData(f"need {count} bars, got {len(raw)}")
+    ohlcv = [(float(c[1]), float(c[2]), float(c[3]), float(c[4])) for c in raw[-count:]]
+    closes = [c[3] for c in ohlcv]
+    ema20 = _wilder_ema(closes, 20)
+    if np.isnan(ema20):
+        raise InsufficientData("EMA20 nan")
+    atr14 = _calc_atr(ohlcv, 14)
+    if np.isnan(atr14):
+        raise InsufficientData("ATR14 nan")
+    return Frame(candles=len(ohlcv), ema20=float(ema20), atr14=float(atr14))

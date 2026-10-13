@@ -1,8 +1,34 @@
-"""阶段2：提示词分层组装（system 字节级一致以便 KV 缓存命中）。
+"""提示词分层组装。"""
 
-templates/persona.txt + templates/rules.txt → 阶段一/二共用 system；
-templates/diagnosis.txt + templates/bar_dictionary.txt → 阶段一 user；
-templates/bar_checklist.txt + templates/playbook_P*.txt → 阶段二 user。
-契约常量与机器 schema 见 contracts.py。
-K线以固定宽度文本表呈现，B1=最新收盘棒，严禁引用 B0；增量模式=4 消息链。
-"""
+from __future__ import annotations
+
+from typing import Dict
+from pathlib import Path
+
+_TEMPLATES = Path(__file__).parent / "templates"
+
+
+def _load(name):
+    p = _TEMPLATES / name
+    try:
+        return p.read_text(encoding="utf-8") if p.exists() else ""
+    except OSError:
+        return ""
+
+
+def assemble_prompt(frame, stage="one", include_bar_features=True, include_playbook=True):
+    persona = _load("persona.txt")
+    rules = _load("rules.txt")
+    system = f"{persona}\n\n{rules}".strip()
+    if stage == "one":
+        diag = _load("diagnosis.txt")
+        bardict = _load("bar_dictionary.txt")
+        ema = getattr(frame, "ema20", 0)
+        cn = getattr(frame, "candles", 0)
+        user = f"诊断模板:\n{diag}\n\n行情结构:\n- 根数: {cn}\n- EMA20: {ema:.4f}\n\n{bardict}\n"
+    else:
+        cl = _load("bar_checklist.txt")
+        ema = getattr(frame, "ema20", 0)
+        regime = getattr(frame, "regime", "undefined")
+        user = f"决策模板:\n{cl}\n\n行情结构:\n- EMA20: {ema:.4f}\n- 主导态: {regime}\n"
+    return {"system": system, "user": user}

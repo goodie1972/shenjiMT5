@@ -1,7 +1,6 @@
 """dashboard/copilot_api.py — 交易搭子（trader's copilot）HTTP 适配层。
 
-薄胶水：把分析触发/结论查询转发给 copilot 模块。copilot 管线未实现（骨架期）
-时端点优雅返回 not_ready，前端按"未就绪"渲染，不报错。
+薄胶水：把分析触发/结论查询转发给 copilot 模块。
 路由文件在 copilot/ 之外（适配层），符合本库扁平 `<name>_api.py` + app.py
 include_router 惯例。跨进程结论文件 data/copilot/state.json 由引擎侧
 calc_gate_state（G12，默认关）只读。
@@ -35,17 +34,16 @@ def _read_state() -> dict | None:
 def api_copilot_state():
     state = _read_state()
     if not isinstance(state, dict):
-        # 畸形/损坏的结论文件按"无结论"降级（对抗性：数组/标量/损坏字节不放大）
         return {"status": "empty", "state": None}
     return {"status": "ok", "state": state}
 
 
 @router.get("/copilot/records")
 def api_copilot_records(limit: int = 50):
-    """记录列表。骨架期索引库未建：直接扫描 records/ 目录取文件名倒序。"""
+    """记录列表：扫描 records/ 目录取文件名倒序。"""
     rec_dir = os.path.join(_copilot_dir(), "records")
     if not os.path.isdir(rec_dir):
-        return {"status": "not_ready", "records": []}
+        return {"status": "empty", "records": []}
     names = sorted((n for n in os.listdir(rec_dir) if n.endswith(".json")),
                    reverse=True)[:min(max(limit, 1), 200)]
     records = []
@@ -57,8 +55,9 @@ def api_copilot_records(limit: int = 50):
                 "name": n,
                 "ts": rec.get("ts"),
                 "tf": rec.get("tf"),
-                "direction": (rec.get("decision") or {}).get("direction"),
-                "regime": (rec.get("diagnosis") or {}).get("regime"),
+                "direction": rec.get("direction"),
+                "regime": rec.get("regime"),
+                "verdict": rec.get("verdict"),
                 "outcome": rec.get("outcome"),
             })
         except Exception:
@@ -83,10 +82,19 @@ def api_copilot_record(name: str):
 @router.post("/copilot/analyze")
 def api_copilot_analyze(body: dict | None = None):
     body = body or {}
-    tf = str(body.get("tf", "M15"))[:64]          # 对抗性封顶：任意类型/超长输入不放大
+    tf = str(body.get("tf", "M15"))[:64]
     try:
-        from copilot.orchestrator import AnalysisPipeline  # noqa: F401
+        from copilot.orchestrator import run_analysis
     except Exception:
         return {"status": "not_ready",
                 "detail": "分析管线未实现（copilot 模块骨架期）"}
-    return {"status": "not_ready", "detail": f"触发路径待阶段1接线（tf={tf}）"}
+    result = run_analysis(tf)
+    return {
+        "status": result.get("status", "finished"),
+        "verdict": result.get("verdict"),
+        "direction": result.get("direction"),
+        "regime": result.get("regime"),
+        "confidence": result.get("confidence", 0.0),
+        "reason": result.get("reason"),
+        "record_path": result.get("record_path"),
+    }

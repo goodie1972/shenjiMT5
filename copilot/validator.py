@@ -1,9 +1,42 @@
-"""阶段2：JSON 校验（五分类体系）。
+"""JSON 校验（五分类体系）。"""
 
-SYNTAX（剥围栏/智能引号/括号配平/截断修复后仍失败） MISSING（缺必填字段）
-SEMANTIC（枚举/类型/跨字段语义） NO_JSON（无JSON纯文本） QUOTA（供应商配额，永不重试）。
+from __future__ import annotations
 
-一致性检查（并入 SEMANTIC）：闸门轨迹（节点顺序/bar_range 格式/禁引用 B0）、
-逐棒 bar_type 与程序特征一致（自动纠正而非报错）、不下单 ⇔ 三价全 null（双向铁律）、
-突破单基准极值、概率和 ∈ [99,101]、交易者方程（RR≥1.0 + 胜率方程，用真实三价计算）。
-"""
+from dataclasses import dataclass
+from typing import Any, Dict, Tuple, Literal
+
+ErrorClass = Literal["SYNTAX", "MISSING", "SEMANTIC", "NO_JSON", "QUOTA"]
+
+
+@dataclass
+class ValidationResult:
+    ok: bool
+    error_class: ErrorClass | None = None
+    retry: bool = True
+    message: str = ""
+
+
+def validate_json(data):
+    if data is None:
+        return ValidationResult(False, "NO_JSON", True, "None input")
+    if not isinstance(data, dict):
+        return ValidationResult(False, "SYNTAX", True, "not dict")
+    for f in ["direction", "regime", "confidence", "bar_type"]:
+        if f not in data or data[f] is None:
+            return ValidationResult(False, "MISSING", True, f"missing {f}")
+    d = str(data.get("direction", "")).lower().strip()
+    if d not in ("long", "short", "undefined"):
+        return ValidationResult(False, "SEMANTIC", True, f"bad direction: {d}")
+    r = str(data.get("regime", "")).lower().strip()
+    if r not in ("bullish", "bearish", "undefined"):
+        return ValidationResult(False, "SEMANTIC", True, f"bad regime: {r}")
+    try:
+        conf = float(data.get("confidence", -1))
+        if not (0 <= conf <= 100):
+            return ValidationResult(False, "SEMANTIC", True, f"conf range: {conf}")
+    except (ValueError, TypeError):
+        return ValidationResult(False, "SEMANTIC", True, "conf not num")
+    bt = str(data.get("bar_type", "")).lower().strip()
+    if bt not in ("inside", "outside", "flat", "doji", "trend_bull", "trend_bear"):
+        return ValidationResult(False, "SEMANTIC", True, f"bad bar_type: {bt}")
+    return ValidationResult(True, None, True, "")
