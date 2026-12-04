@@ -1,0 +1,169 @@
+# DeepRunner 趋势+量能顺势策略 · v1
+
+## 基本信息
+
+| 属性 | 值 |
+|------|-----|
+| 策略名 | deeprunner |
+| 版本 | v1 |
+| Magic | 661903 |
+| 周期 | M30 |
+| 最大持仓 | 见 runtime_config.json |
+| 文件 | `strategies/20261021_deeprunner_v1.py` |
+| 状态持久化 | `data/strategy_state/deeprunner_exit_state.json` |
+| 回测脚本 | `backtest/deeprunner_combo_bt.py` |
+
+## 策略定位
+
+DeepRunner 是从 deepreturn（BB 极端 + MFI 极端 → 反转）转型而来的**顺势策略**。核心思想：大趋势（EMA20/60 排列 + ADX≥20）+ 大量能（突增确认）→ 顺势进场；量能退潮且 BB 敞口缩窄 → 离场。本质是"趋势 + 动能确认顺势"。
+
+这一转型的验证结果：
+- deepreturn（反转）全样本 PnL = **-5224**（反转在黄金无效）
+- deeprunner（顺势）全样本 PnL = **+1631**（顺势在黄金有效）
+
+## 入场逻辑
+
+1. **趋势判定**：bar1 的 EMA20 > EMA60（多头）或 EMA20 < EMA60（空头），且 ADX ≥ 20。
+2. **趋势确立瞬间**：bar1 趋势方向 ≠ bar2 趋势方向（前一根不成立或方向不同），只在趋势刚成立时进场。通过 `get_indicator_series` 取 EMA20/EMA60/ADX 序列回读 bar2 值，无未来函数。
+3. **量能确认（突增模式 C）**：bar1 的 volume > 前 3 根 bar 的 volume 均值 × 1.5。无量趋势不可信。
+4. **逐 bar 去重**：同一根闭合 bar1 至多发一次信号（`_last_signal_bar_ts` 守卫）。
+
+## 出场逻辑
+
+| 出场方式 | 触发条件 | 优先级 |
+|---------|---------|--------|
+| 硬止损(SL) | 服务器 2.0×ATR 兜底 | 1（最高） |
+| ATR trailing | chandelier：peak - close > 3.5×ATR（多）/ close - trough > 3.5×ATR（空） | 2 |
+| 最大持仓 | 持仓满 96 根 M30（48h） | 3 |
+| 量能+BB 出场 | VOLR < 0.7 且 BB 敞口缩窄（双满足） | 4 |
+
+出场哲学：**等动能枯竭才走**，不提前锁利。3.5×ATR 宽 trailing 让利润跑，量能退潮 + BB 缩窄是趋势动能衰减的结构性信号。
+
+## 参数表
+
+| 参数 | 值 | 说明 |
+|------|------|------|
+| ADX_MIN | 20.0 | ADX≥20 才视为趋势市 |
+| SURGE_MULT | 1.5 | 量能突增倍率：vol > 前3均值×1.5 |
+| SURGE_LOOKBACK | 3 | 突增回看根数 |
+| VOLR_LO | 0.7 | 量能退潮阈值：VOLR<0.7 视为退潮 |
+| VOL_SMA_PERIOD | 20 | VOLR 分母 = vol 的 SMA20 |
+| HARD_SL_ATR | 2.0 | 服务器硬止损倍数 |
+| TRAIL_ATR | 3.5 | chandelier trailing 倍数（从1.5放宽到3.5是决定性改进） |
+| MAX_HOLD_BARS | 96 | 最大持仓根数（48h） |
+
+## 优化历程
+
+### 第一轮：27 组合全量扫描
+
+量能 3 种 × 进场 3 种 × 离场 3 种 = 27 组：
+
+| 维度 | 定义 A | 定义 B | 定义 C |
+|------|--------|--------|--------|
+| 量能 | VOLR≥1.5 | 滚动100根分位top20% | 突增(当前>前3均值×1.5) |
+| 进场 | 趋势确认即进 | 回踩EMA20±0.3×ATR | 放量突破近20根高低点 |
+| 离场 | 量退潮+BB缩窄(双满足) | 任一即走 | 阶梯(量退减半,双满足全平) |
+
+全样本最优：C/A/A（突增+确认进+双满足走），但全样本仅 +26，近1年 +234。
+
+### 第二轮：参数放宽突破
+
+固定最优框架 C/A/A，放宽 trailing/SL/量能阈值：
+
+| 配置 | 笔数 | 胜率 | PnL | 回撤 | 夏普 | PF | 均K线 |
+|------|------|------|-----|------|------|------|------|
+| trail=1.5, volr_lo=1.0 | 1295 | 37.4% | +26 | 650 | 0.04 | 1.01 | 6.8 |
+| trail=2.5, volr_lo=1.0 | 1248 | 37.8% | +810 | 620 | 1.23 | 1.16 | 7.5 |
+| **trail=3.5, volr_lo=0.7** | **1202** | **38.5%** | **+1631** | **615** | **1.79** | **1.21** | **8.6** |
+
+关键发现：trailing 1.5→3.5 是决定性改进（PnL +26→+1631, Sharpe 0.04→1.79）；volr_lo 1.0→0.7 进一步改善。进场 B（回踩）全部失败，确认进场 A 最优。
+
+### 第三轮：四口径验证
+
+用 parquet 近5年/近3年 + DB 实盘期数据（market_data.db）重跑最优配置：
+
+| 口径 | 笔数 | 胜率 | 净PnL | 回撤 | 夏普 | PF | 均K线 |
+|------|------|------|-------|------|------|------|------|
+| parquet 全样本 | 1202 | 38.5% | +1631 | 615 | 1.79 | 1.21 | 8.6 |
+| parquet 近5Y | 364 | 43.7% | +981 | 450 | 1.31 | 1.27 | 8.2 |
+| parquet 近3Y | 215 | 46.5% | +1075 | 251 | 1.50 | 1.39 | 9.0 |
+| DB 6个月 | 20 | 50.0% | +476 | 115 | 1.32 | 1.96 | 14.6 |
+
+核心结论：
+- **数据越近胜率/PF越高**（38.5%→50%, PF 1.21→1.96）
+- **均持有越长**（8.6→14.6根），趋势延续性增强
+- **DB与parquet同期方向一致**，数据可信
+- 策略是近年黄金高波动结构性行情受益者
+
+## 三策略对比：DeepRunner vs FollowAve vs FishEaten
+
+### 本质区别
+
+| 维度 | deeprunner（新） | followave v1.9 | fish_eaten v4/v5 |
+|------|------------------|----------------|-------------------|
+| **本质** | 趋势+动能确认顺势 | 均线系趋势跟踪 | 均值回归（逆势） |
+| **方向判定** | EMA20/60排列+ADX≥20 | BBI上下方+±DI方向+ADX≥20门禁 | H4大势锚定方向，小周期逆势抄 |
+| **量能角色** | **核心入场条件**：放量确认动能 | 不参与，仅ADX间接体现强度 | 不参与 |
+| **入场** | 趋势确立瞬间+量能在（确认进） | Stoch金叉/死叉+价格站上BBI与BB中轨 | BB触轨+Stoch钝化+BBI距离极值（三重打分） |
+| **出场** | **量能退潮+BB缩窄**（动能衰减即走）+3.5×ATR trailing | 2.0×ATR半仓止盈→保本→余仓Trail1.5×ATR+超买死叉/破BBI | 吃鱼出场：Stoch armed+收回轨内→半仓，再全平 |
+| **持仓周期** | 约9–15根M30（0.5–1天） | 分批，均持8–10根M30 | H1周期，回归即走，偏短 |
+| **行情偏好** | 高波动单边趋势（近年黄金） | 中等强度趋势市 | 震荡/回归行情 |
+| **与deeprunner差异** | — | 入场靠价格结构，deeprunner靠量能确认；出场followave提前锁利，deeprunner等动能枯竭 | 方向完全相反：fish_eaten逆势抄回归，deeprunner顺势追动能 |
+
+一句话概括：**deeprunner 追"量"，followave 追"价"，fish_eaten 抄"回归"**。
+
+### 组合互补性
+
+- deeprunner 与 followave 同为 M30 顺势，相关性较高，是分散性短板。
+- fish_eaten 是真正的负相关对冲：ADX 上限门禁（v5 是 [15, ADX_MAX]）与 deeprunner 的 ADX≥20 下限门禁错开，震荡市才进场。
+- 三者在行情维度上互补：deeprunner/followave 吃趋势市、fish_eaten 吃震荡市。
+
+## 部署说明
+
+### 前置条件
+
+- DataFactory v13+（提供 `ema_20`、`ema_60` 由 TA-Lib 计算，不进 `_EA_CACHE_KEYS`）
+- `bb_width` / `bb_width_direction` 由 DataFactory 计算
+- `volume_sma_20` 由 EA F043 提供（不可用时从 candles 手算兜底）
+
+### 引擎契约
+
+- `generate_signal()` 返回 6-tuple（`OrderType.BUY/SELL, score_long, score_short, factors_long, factors_short, indicator_values`）
+- 信号基于 bar1（`candles[-2]`，已闭合），禁止用 forming bar0
+- 出场走 `check_ema20_exit`（全平），`check_partial_exit` 返回 0.0（v1 关闭分批）
+- 硬止损由 `get_dynamic_sl_tp` 挂服务器侧 2.0×ATR
+- 出场状态持久化 `data/strategy_state/deeprunner_exit_state.json`（原子写 + 15s 节流 + 48h TTL）
+
+### runtime_config.json 池条目
+
+```json
+{
+  "deeprunner": {
+    "file": "20261021_deeprunner_v1",
+    "class": "DeepRunnerStrategy",
+    "timeframe": "M30",
+    "magic": 661903,
+    "enabled": true
+  }
+}
+```
+
+### 热重载参数
+
+以下参数可通过 `dashboard/runtime_config.json` 热重载（前缀 `deeprunner_`）：
+
+| 配置键 | 默认值 | 说明 |
+|--------|--------|------|
+| `deeprunner_adx_min` | 20.0 | ADX 趋势门槛 |
+| `deeprunner_surge_mult` | 1.5 | 量能突增倍率 |
+| `deeprunner_volr_lo` | 0.7 | 量能退潮阈值 |
+| `deeprunner_trail_atr` | 3.5 | chandelier trailing 倍数 |
+| `deeprunner_hard_sl_atr` | 2.0 | 硬止损倍数 |
+| `deeprunner_max_hold_bars` | 96 | 最大持仓根数 |
+
+## 风险提示
+
+- 全样本（20年）PnL 为正但胜率仅 38.5%，盈利依赖少数大趋势行情。
+- 近 3-5 年结构性转正，但全历史仍有亏损年份。实盘参考 3Y 口径，风控准备 5Y 回撤。
+- 与 followave 相关性较高，同池运行时注意仓位重叠风险。
+- trailing 3.5×ATR 宽松，单笔回撤可能较大（均持有 8-15 根 M30）。

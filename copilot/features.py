@@ -1,9 +1,6 @@
 """程序预计算特征。"""
-
 from __future__ import annotations
-
 from typing import List, Dict, Any
-
 
 def build_features(frame, bars):
     """返回 bar_types, regime, candles。"""
@@ -12,7 +9,7 @@ def build_features(frame, bars):
     bar_types = []
     regimes = []
     for b in bars:
-        o, h, l, c = b.ohlcv
+        o, h, l, c = b  # b is now a tuple (open, high, low, close)
         body = abs(c - o)
         rang = h - l
         if rang == 0:

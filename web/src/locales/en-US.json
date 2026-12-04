@@ -103,6 +103,9 @@
   "trades.stats_hint": "Statistics will appear after engine runs and closes positions",
   "trades.voided_empty": "No voided signals",
   "trades.strategy": "Strategy",
+  "trades.logic_long_entry": "Long Entry Conditions",
+  "trades.logic_short_entry": "Short Entry Conditions",
+  "trades.logic_exit": "Exit Rules",
   "trades.direction": "Direction",
   "trades.volume": "Volume",
   "trades.open_price": "Open Price",
@@ -1418,5 +1421,15 @@
   "copilot.col_outcome": "Outcome",
   "copilot.record_view": "View",
   "copilot.record_detail": "Record Detail",
-  "copilot.record_load_fail": "Failed to load record"
+  "copilot.record_load_fail": "Failed to load record",
+  "trades.magic": "Magic",
+  "trades.no_logic_doc": "(no description available)",
+  "trades.ticket": "Ticket",
+  "trades.tf": "TF",
+  "trades.pf": "PF",
+  "trades.expected_payoff": "Expected Payoff",
+  "trades.unknown_strategy": "Unknown Strategy",
+  "trades.sort_asc": "Ascending",
+  "trades.sort_desc": "Descending",
+  "trades.sort_none": "No sort"
 }

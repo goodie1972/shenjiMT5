@@ -62,6 +62,23 @@ def ws_bridge_clean():
     wshub._connections.update(saved_conns)
 
 
+def _shutdown_test_loop(loop, thread):
+    """停 loop 前先 drain 已提交任务，再 stop/join/close。
+
+    broadcast_threadsafe() 用 run_coroutine_threadsafe 把广播协程排进 loop；
+    单线程 loop 按 FIFO 执行，barrier 完成即代表此前提交的任务全部落地。
+    直接 stop+close 会留下 pending task，其协程从未 await → GC 时报
+    RuntimeWarning: coroutine 'broadcast' was never awaited。
+    """
+    try:
+        asyncio.run_coroutine_threadsafe(asyncio.sleep(0), loop).result(timeout=5)
+    except Exception:
+        pass
+    loop.call_soon_threadsafe(loop.stop)
+    thread.join(timeout=2)
+    loop.close()
+
+
 class _FakeWs:
     def __init__(self, fail=False):
         self.sent = []
@@ -211,9 +228,7 @@ def test_bridge_delivers_and_discards(ws_bridge_clean):
         assert bad not in wshub._connections              # 坏连接被广播轮清除
         assert loop.is_running()                          # 攻击不伤宿主循环
     finally:
-        loop.call_soon_threadsafe(loop.stop)
-        t.join(timeout=2)
-        loop.close()
+        _shutdown_test_loop(loop, t)
 
 
 def test_bridge_event_burst(ws_bridge_clean):
@@ -229,9 +244,7 @@ def test_bridge_event_burst(ws_bridge_clean):
         time.sleep(0.5)
         assert loop.is_running()
     finally:
-        loop.call_soon_threadsafe(loop.stop)
-        t.join(timeout=2)
-        loop.close()
+        _shutdown_test_loop(loop, t)
 
 
 def test_bridge_closed_loop_no_crash(ws_bridge_clean):
@@ -239,3 +252,47 @@ def test_bridge_closed_loop_no_crash(ws_bridge_clean):
     loop.close()
     wshub._loop = loop
     wshub.broadcast_threadsafe("copilot", {"type": "finished"})        # is_closed 守卫
+
+
+def test_bridge_burst_drains_all_tasks(ws_bridge_clean):
+    """回归：提交大量广播后关 loop 必须 drain 干净，不留 pending task。
+
+    原写法 stop+close 会让部分 broadcast 协程从未执行，GC 时报
+    RuntimeWarning: coroutine 'broadcast' was never awaited。
+    断言 200 条全部送达，证明 barrier 之前的任务都真实落地。
+    """
+    loop = asyncio.new_event_loop()
+    t = threading.Thread(target=loop.run_forever, daemon=True)
+    t.start()
+    good = _FakeWs()
+    try:
+        wshub._loop = loop
+        wshub._connections.add(good)
+        for i in range(200):
+            wshub.broadcast_threadsafe("copilot", {"type": "content_chunk", "text": str(i)})
+        _shutdown_test_loop(loop, t)
+        assert len(good.sent) == 200
+    finally:
+        wshub._connections.clear()
+        if not loop.is_closed():
+            _shutdown_test_loop(loop, t)
+
+
+# ── ⑥ 逻辑对抗：regime 三分支必须都可达 ─────────────────────
+def test_regime_branches_all_reachable():
+    """回归 2026-10-15 损坏：bear > bear 让 bearish 永不可达，做空分支整体失效。
+
+    输入是 (open, high, low, close) 元组，与 _get_bars() 的实际输出契约一致。
+    """
+    from copilot.frame_builder import Frame
+    from copilot.features import build_features
+
+    frame = Frame(candles=0, ema20=0.0, atr14=0.0)
+    bear_bars = [(10.0, 10.0, 8.0, 8.0)] * 5        # c < o → bearish
+    bull_bars = [(8.0, 10.0, 8.0, 10.0)] * 5        # c > o → bullish
+    flat_bars = [(9.0, 10.0, 8.0, 9.0)] * 5         # c == o → undefined
+
+    assert build_features(frame, bear_bars)["regime"] == "bearish"
+    assert build_features(frame, bull_bars)["regime"] == "bullish"
+    assert build_features(frame, flat_bars)["regime"] == "undefined"
+

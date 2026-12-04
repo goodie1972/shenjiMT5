@@ -136,7 +136,7 @@ def _broadcast(event, data, events):
 
 
 def _get_bars(frame):
-    return []
+    return list(frame.ohlcv) if frame.ohlcv else []
 
 
 def _precheck(regime, bar_types, features_result):

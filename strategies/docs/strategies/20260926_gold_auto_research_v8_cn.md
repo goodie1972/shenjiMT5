@@ -1,0 +1,54 @@
+---
+name: gold_auto_research
+magic: 880306
+version: v8
+type: ML
+display: Gold-AutoResearch — H1 实盘策略
+desc: H1 4因子共识投票策略 + 高位拦截(price_position>0.82且偏离EMA21>2.5×ATR禁BUY) + 低位拦截(<0.18且偏离<−2.5×ATR禁SELL)
+desc_en: H1 4-factor consensus voting strategy + high-position block (price_position>0.82 and deviation from EMA21>2.5×ATR blocks BUY) + low-position block (<0.18 and deviation<−2.5×ATR blocks SELL)
+display_en: Gold-AutoResearch — H1 Live Trading Strategy
+---
+
+**适用周期：** H1
+
+## 评分因子
+| # | 因子 | 得分 | 说明 |
+|---|---|---|---|
+| ① | 趋势 | +1 | H1 EMA10 > EMA20 |
+| ② | 动量 | +1 | MACD(12,26,9) + Stoch(14,3,3) 同时看多 |
+| ③ | 波动活性 | +1 | ADX>20 或 ATR 高于 SMA20 |
+| ④ | 安全 | +1 | RSI(10) 未超买 + 价格未在 BB 上轨外 |
+| ① | 趋势 | +1 | H1 EMA10 < EMA20 |
+| ② | 动量 | +1 | MACD(12,26,9) + Stoch(14,3,3) 同时看空 |
+| ③ | 波动活性 | +1 | ADX>20 或 ATR 高于 SMA20 |
+| ④ | 安全 | +1 | RSI≤30 时独立封空，防止接近超卖区开空 |
+**判决规则：** 4 个因子全部一致才触发信号（AND 逻辑），缺少任一因子不交易。
+## 出场逻辑
+| # | 条件 | 说明 |
+|---|---|---|
+| ① | 保本出场 | 走过 ≥0.3ATR 盈利后回到成本附近 |
+| ② | 利润回撤止盈 | 峰值利润回撤 35%（ADX>25 时放宽至 50%） |
+| ③ | ATR 移动止盈 | 从最高点回落超过 trail_mult × ATR |
+| ④ | 硬止损 | 亏损超过 hard_mult × ATR（顺势 2.0×ATR，逆势 2.0×ATR，中性 1.5×ATR） |
+## 风控
+- 4 因子共识（AND 逻辑）：趋势/动量/波动活性/安全 4 项全部一致才触发，缺一不交易
+- H4 SMA50 趋势门禁：H4 下行禁 BUY，H4 上行禁 SELL
+- 保本出场：价格曾走出 ≥0.3×ATR 盈利后回到成本 ±0.05×ATR 以内即平仓
+- 硬止损：亏损超过 hard_mult × ATR（顺势 2.0 / 逆势 2.0 / 中性 1.5），订单级 SL 同步按此挂出
+- 利润回撤止盈：峰值回撤 35%；ADX>25 放宽至 50%，峰值利润 >$10 收紧至 35%
+- ATR 移动止盈：开仓时锁定 trail 乘数（顺势 1.0 / 逆势 1.0 / 中性 1.0），从峰值回落超过乘数 ×ATR 出场
+- 最大持仓：1 单（STRATEGY_POOL 配置）
+## 参数说明
+| 参数 | 取值 | 说明 |
+|---|---|---|
+| p_trailing_atr | 1.0 | ATR 移动止盈基础倍数 |
+| p_hard_atr | 1.5 | 硬止损 ATR 基础倍数 |
+| 波动活性阈值 | ADX>20 或 ATR 高于其 20 根均值 | 因子③激活条件 |
+| RSI(10) 安全线 | ≥75 且价格 ≥BB 上轨 封多；≤30 独立封空 | 因子④安全过滤 |
+| 高位拦截 | price_position>0.82 且偏离 EMA21>2.5×ATR 禁 BUY | 防追高 |
+| 低位拦截 | price_position<0.18 且偏离 EMA21<−2.5×ATR 禁 SELL | 防追低 |
+| profit_drawdown_pct | 0.35 | 利润回撤止盈比例（ADX>25 时放宽至 0.5） |
+## 特别规则
+- H4 SMA50 趋势门禁：H4 下行禁 BUY，H4 上行禁 SELL
+- 位置门禁：高位拦截（price_position>0.82 且偏离 EMA21>2.5×ATR 禁 BUY），低位拦截（<0.18 且偏离<−2.5×ATR 禁 SELL）
+- 数据源：全部指标从 DataFactory TA-Lib 读取

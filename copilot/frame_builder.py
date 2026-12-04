@@ -23,6 +23,7 @@ class Frame:
     candles: int
     ema20: float
     atr14: float
+    ohlcv: Tuple[Tuple[float, float, float, float], ...] = ()
 
 
 class InsufficientData(RuntimeError):
@@ -55,7 +56,7 @@ def build_frame(tf="M15", count=100):
     raw = get_candles(tf, count + 1)
     if len(raw) < count:
         raise InsufficientData(f"need {count} bars, got {len(raw)}")
-    ohlcv = [(float(c[1]), float(c[2]), float(c[3]), float(c[4])) for c in raw[-count:]]
+    ohlcv = [(float(c["open"]), float(c["high"]), float(c["low"]), float(c["close"])) for c in raw[-count:]]
     closes = [c[3] for c in ohlcv]
     ema20 = _wilder_ema(closes, 20)
     if np.isnan(ema20):
@@ -63,4 +64,4 @@ def build_frame(tf="M15", count=100):
     atr14 = _calc_atr(ohlcv, 14)
     if np.isnan(atr14):
         raise InsufficientData("ATR14 nan")
-    return Frame(candles=len(ohlcv), ema20=float(ema20), atr14=float(atr14))
+    return Frame(candles=len(ohlcv), ema20=float(ema20), atr14=float(atr14), ohlcv=tuple(ohlcv))

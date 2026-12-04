@@ -1,0 +1,59 @@
+---
+name: momentum_pulse_pro
+magic: 661301
+type: 反转
+display: Momentum Pulse PRO — 7维度多因子评分 + 三层TP出场
+desc: M30 7维度多因子评分系统，三层TP分步出场
+desc_en: M30 7-dimension multi-factor scoring system, three-tier TP phased exit
+display_en: Momentum Pulse PRO — 7-Dimension Multi-Factor Scoring + Three-Tier TP Exit
+---
+
+**适用周期：** M30
+
+## 评分因子
+| # | 因子 | 得分 | 说明 |
+|---|---|---|---|
+| ① | AMC 强度 | +1 | 自适应动量复合 (RSI+MACD+ROC Z-score) > 0.3 |
+| ② | 信号对齐 | +1 | MACD(12,26,9) 为正 |
+| ③ | RSI 区域 | +1 | RSI(14) > 50 |
+| ④ | 多周期对齐 | +1 | H1 close > H1 MA20 |
+| ⑤ | 成交量确认 | +1 | 当前成交量 > 前20根均值 × 1.2 |
+| ⑥ | 市场状态 | +1 | ADX>22 且 +DI > -DI |
+| ⑦ | 无衰竭 | +1 | BB 位置在 20%~80% 之间（非极端） |
+| ① | AMC 强度 | +1 | 自适应动量复合 < -0.3 |
+| ② | 信号对齐 | +1 | MACD(12,26,9) 为负 |
+| ③ | RSI 区域 | +1 | RSI(14) < 50 |
+| ④ | 多周期对齐 | +1 | H1 close < H1 MA20 |
+| ⑤ | 成交量确认 | +1 | 当前成交量 > 前20根均值 × 1.2 |
+| ⑥ | 市场状态 | +1 | ADX>22 且 -DI > +DI |
+| ⑦ | 无衰竭 | +1 | BB 位置在 20%~80% 之间（非极端） |
+**阈值：** ≥6/7 分触发信号，且优势方向得分必须大于另一方。
+## 出场逻辑
+| # | 条件 | 说明 |
+|---|---|---|
+| ① | TP1（1.5 ATR） | 命中后出 50% 仓位 |
+| ② | TP2（3.0 ATR） | 命中后出 30% 仓位 |
+| ③ | TP3（5.0 ATR） | 命中后出剩余 20% 仓位 |
+| ④ | ATR 移动追踪 | 峰值回撤超过 1.5 ATR |
+| ⑤ | 硬止损 | 亏损超过 1.5 ATR |
+## 风控
+- 方向优势：优势方向得分必须严格大于另一方且 ≥阈值才触发
+- 初始止损：1.5×ATR（订单级 SL，同时作为运行时硬止损）
+- 移动追踪：峰值回撤超过 1.5×ATR 出场
+- 三层 TP 分步出场：TP1/TP2 标记分批，TP3（5.0×ATR）命中全部了结
+- 最大持仓：1 单（STRATEGY_POOL 配置）
+## 参数说明
+| 参数 | 取值 | 说明 |
+|---|---|---|
+| score_threshold | 6 | 7 维度评分触发阈值（≥6/7） |
+| AMC 强度阈值 | >0.3 / <−0.3 | 自适应动量复合加分门槛 |
+| tp1_atr / tp2_atr / tp3_atr | 1.5 / 3.0 / 5.0 | 三层 TP 的 ATR 倍数 |
+| sl_atr | 1.5 | 初始止损 ATR 倍数 |
+| trail_atr | 1.5 | 移动追踪 ATR 倍数 |
+| ADX 趋势阈值 | 22 | 因子⑥市场状态门槛 |
+| 成交量确认倍数 | 1.2 | 因子⑤：当前量 > 前 20 根均值 ×1.2 |
+## 特别规则
+- AMC = (RSI_norm + MACD_norm + ROC_norm) / 3，三项归一化后取均值
+- 来源：TradingView Momentum Pulse PRO (自适应动量复合 + 多维度共识)
+- 时间止损：最多持仓 40 根 K 线
+- 数据源：全部指标从 DataFactory TA-Lib 读取

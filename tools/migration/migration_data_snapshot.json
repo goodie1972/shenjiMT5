@@ -1,0 +1,1764 @@
+{
+  "old_strategy_versions": [
+    {
+      "strategy_name": "M30_rsi_bb",
+      "magic": 660701,
+      "version": "v1",
+      "date": "2026-06-08",
+      "description": "初始上线：5因子Score≥3，ATR跟踪止损 trail=4.0 hard=3.0"
+    },
+    {
+      "strategy_name": "M30_rsi_bb",
+      "magic": 660702,
+      "version": "v2",
+      "date": "2026-06-08",
+      "description": "修复出场逻辑：区分盈利/loss阶段，新增 peak_profit 跟踪"
+    },
+    {
+      "strategy_name": "M30_rsi_bb",
+      "magic": 660703,
+      "version": "v3",
+      "date": "2026-06-09",
+      "description": "双重take profit：trail=1.0 hard=2.0，新增 profit_drawdown_pct=0.25，新增 indicator_values return"
+    },
+    {
+      "strategy_name": "M30_rsi_bb",
+      "magic": 660704,
+      "version": "v4",
+      "date": "2026-06-11",
+      "description": "RSI分层filter：RSI<20禁空，RSI20-30空头扣1分；新增 tight_exit_mode newsrisk"
+    },
+    {
+      "strategy_name": "M30_rsi_bb",
+      "magic": 660705,
+      "version": "v5",
+      "date": "2026-06-12",
+      "description": "positionGate：60 candlesK线rangebottom10%禁空、top10%禁多"
+    },
+    {
+      "strategy_name": "M30_rsi_bb",
+      "magic": 660706,
+      "version": "v6",
+      "date": "2026-06-15",
+      "description": "趋-trend判断改为M30自身SMA200（替代H1 SMA200），盈利close后同方向30mincooldown"
+    },
+    {
+      "strategy_name": "M30_rsi_bb",
+      "magic": 660707,
+      "version": "v14_optimized",
+      "date": "2026-08-08",
+      "description": "optimize: score_threshold=5, hard_atr=1.2, trailing_atr=1.5, rsi_oversold=30/deep=20, rsi_overbought=70/deep=80"
+    },
+    {
+      "strategy_name": "rsi_grading_m30_upgraded",
+      "magic": 660904,
+      "version": "v5_upgraded",
+      "date": "2026-07-18",
+      "description": "升级版: RSI<20/+2, 20~35/+1, 35~65/0, 65~80/+1, >80/+2; 固定threshold3分"
+    },
+    {
+      "strategy_name": "mfi_bb_m30_optimized",
+      "magic": 661001,
+      "version": "v5",
+      "date": "2026-07-03",
+      "description": "全面重写：纯均值回归，MFI 80/20+BB触轨，3 candlesK线容差， midline/half-width exit仓"
+    },
+    {
+      "strategy_name": "mfi_bb_m30_optimized",
+      "magic": 661002,
+      "version": "v6_optimized",
+      "date": "2026-07-11",
+      "description": "optimize版：MFIthreshold收紧至85/15，容差降至2 candles，提高Signal质量"
+    },
+    {
+      "strategy_name": "mfi_bb_m30_upgraded",
+      "magic": 661003,
+      "version": "v16",
+      "date": "2026-08-11",
+      "description": "中线出场条件 ② 改用 entry_bb_mid（入场时中线），避免动态中线漂移导致过早出场"
+    },
+    {
+      "strategy_name": "m30_bb_deepreturn_optimized",
+      "magic": 661101,
+      "version": "v2",
+      "date": "2026-07-01",
+      "description": "MFI超买 80→70 不对称化，适应黄金慢涨急跌"
+    },
+    {
+      "strategy_name": "m30_bb_deepreturn_optimized",
+      "magic": 661102,
+      "version": "v4_hold_timeout",
+      "date": "2026-09-26",
+      "description": "非极端持仓>48h强制平仓(hold_timeout)：补上非极端单的时间兜底，消除骑单风险；回测四口径(FollowAve)通过，骑单10→0，健康窗口零触发"
+    },
+    {
+      "strategy_name": "stoch_trend_h1_optimized",
+      "magic": 661201,
+      "version": "v6",
+      "date": "2026-06-29",
+      "description": "初始: 多w期 H4→H1→M15, Stoch(21,5,3)@H1 + Stoch(14,3,3)@M15"
+    },
+    {
+      "strategy_name": "stoch_trend_h1_optimized",
+      "magic": 661202,
+      "version": "v8_optimized",
+      "date": "2026-08-08",
+      "description": "optimize: ADX=25, sl_atr=1.2, score_threshold=5, Stoch极端区权重+2→+1"
+    },
+    {
+      "strategy_name": "momentum_pulse_pro",
+      "magic": 661301,
+      "version": "v1",
+      "date": "2026-06-30",
+      "description": "momentum_pulse_pro v1"
+    },
+    {
+      "strategy_name": "fish_eaten_v4",
+      "magic": 661302,
+      "version": "v2.1",
+      "date": "2026-08-27",
+      "description": "修复magic冲突(661301→661302)，清理死代码，修复内存泄漏"
+    },
+    {
+      "strategy_name": "fish_eaten_v4",
+      "magic": 661303,
+      "version": "v3",
+      "date": "2026-09-06",
+      "description": "入场改衰竭打分制：ADX双向区间/DI收敛/带宽收缩/插针收回/RSI·MFI离开极端区/背离，打分逻辑在 strategies/fish_eaten_entry.py（与回测共用）"
+    },
+    {
+      "strategy_name": "fish_eaten_v4",
+      "magic": 661304,
+      "version": "v4.3",
+      "date": "2026-10-20",
+      "description": "REQUIRE_FORM 内移 + score-based 半仓入场 + 两档出场简化：①形态分硬条件从策略侧文本匹配移入 score_entry 内部（p.require_form），背离独立放行、插针需搭配 ≥1 其他得分项、纯指标回暖被拒绝；②半仓入场改为 score-based 分级（非 conf-based）：score≥5→全仓(0.02)、score≥4且H4双锚同向→全仓、其余 score≥3→半仓(0.01)；③引擎 _execute_order 读取策略 _entry_lots 实现半仓入场；④两档出场简化：首 50% partial close + 剩余一键全平。20年回测：PnL +89→+148、夏普 0.45→0.91、回撤 129→91、近3年 -13→+19。"
+    },
+    {
+      "strategy_name": "fish_eaten_v5",
+      "magic": 661305,
+      "version": "v5.4",
+      "date": "2026-11-18",
+      "description": "门禁诊断日志（纯观测，交易逻辑零改动）：generate_signal 每根新 bar 的首个 tick 输出一条 INFO 诊断——该 bar 的拒绝原因分布（ADX带宽/DI差不足/BB未触轨/Stoch未钝化/形态分不足/打分不足/H4锚拒绝/指标缺失，tick 级累计）+ 指标快照（ADX/DI差/close/BB轨/Stoch K,D/打分），消除'不开单却说不出原因'的观测盲区（既往 12 处日志全是事件型：信号/拒绝/平仓，门禁静默 return 无留痕）。magic / 入场规则 / 出场规则 / 全部参数均不变。"
+    },
+    {
+      "strategy_name": "m15_followave",
+      "magic": 661401,
+      "version": "v1.7",
+      "date": "2026-10-14",
+      "description": "P0 出场状态持久化修复：_exit_state（exit_count/trail_peak/last_bar_time/touched_bb_extreme/partial_done/partial_atr）落盘至 data/strategy_state/m15_followave_exit_state.json（原子写+15s节流+48h清理），重启后惰性恢复。修复引擎重启导致 trail_peak 失忆、chandelier 阈值抬高的 bug。参考 ema_regime_m30 v2 实现模式"
+    },
+    {
+      "strategy_name": "m30_followave",
+      "magic": 661402,
+      "version": "v1.7",
+      "date": "2026-10-13",
+      "description": "P0 出场状态持久化修复：_exit_state 由纯内存改为落盘 data/strategy_state/m30_followave_exit_state.json，字段 exit_count/trail_peak/last_bar_time/touched_bb_extreme/partial_done/partial_atr/saved_at；原子写（.tmp + os.replace）+ 15s 节流 + 48h TTL 清理 + 50 ticket 上限；修复引擎重启导致 chandelier 峰值重置为入场价、出场阈值抬高约 3× 导致亏损放大的 bug。参考 ema_regime_m30 v2 持久化模式，threading.Lock 保护并发"
+    },
+    {
+      "strategy_name": "m30_followave",
+      "magic": 661403,
+      "version": "v1.8",
+      "date": "2026-10-13",
+      "description": "v1.8 核心优化：① ADX≥20 市场状态门禁（M30 只做趋势市，震荡市完全不入场）；② 分批止盈 3.0→2.0×ATR（提前半仓锁利）+ 激活保本止损（BE）+ 余仓 Trail 3.0→1.5×ATR（收紧锁利）；全样本回测：157笔/胜率56.1%/PnL+916/PF1.64/MDD-174/去Top5+630（vs v1.7: 195笔/47.7%/+486/PF1.23/MDD-227/去Top5+94）"
+    },
+    {
+      "strategy_name": "m15_followave",
+      "magic": 661404,
+      "version": "v1.8",
+      "date": "2026-10-13",
+      "description": "震荡市(ADX<25)出场参数优化：PARTIAL_TP_ATR 3.0→2.5、PARTIAL_TRAIL_ATR 4.0→2.5、PARTIAL_BE_ENABLED False→True。依据 DB 回测（2026-07-10~至今 6573 根 M15）：震荡市 146 笔 +240.0 PF1.25 → +303.3 PF1.33 去Top5 -43.1→+23.9；全样本无门禁 +581.1 PF1.36 → +618.9 PF1.40 去Top5 +298→+339.5。不加 ADX 门禁（震荡市本身盈利，加门禁砍 profitable 信号：ADX≥20 仅 183 笔/+227.1）"
+    },
+    {
+      "strategy_name": "m15_followave",
+      "magic": 661405,
+      "version": "v1.9",
+      "date": "2026-10-20",
+      "description": "ADX 双门槛：只交易 ADX 10-15（强震荡）或 ADX ≥ 25（强趋势），排除 15-25（毒瘤区间）。依据 DB 回测（2026-07-10~至今 6577 根 M15）：双门槛 157笔/52.2%/+532.7/PF1.58/MDD-114/去Top5+235，vs 全样本无门禁 258笔/47.7%/+595.0/PF1.36/MDD-171/去Top5+61。PnL -10.5% 但 PF +16%、MDD -34%、去Top5 +283%。同时保留 v1.8 出场优化：2.5ATR半仓+保本+余仓2.5Trail"
+    },
+    {
+      "strategy_name": "m15_followave",
+      "magic": 661406,
+      "version": "v2.0",
+      "date": "2026-10-21",
+      "description": "近 3 年/5 年窗口出场参数全面优化（v2 并行引擎，M15 468,614 根 2006-2026）：SL_ATR_MULT 3.0→2.5、PARTIAL_TP_ATR 2.5→4.0、TRAIL_ATR 4.0→4.5。近 5 年：7,089笔/56.4%/+2,760/盈亏比0.80/去Top5+1,270；近 3 年：4,143笔/57.0%/+6,475/盈亏比0.84/去Top5+4,985；vs 原版 v1.9 近 3 年：4,587笔/62.4%/+4,356/盈亏比0.65/去Top5+3,000。盈亏比 0.65→0.84（+29%），去 Top5 +66%。认知沉淀：全历史(20年)仍负，因 2006-2021 市场结构不同；近 3-5 年结构性转正，说明策略适配当前黄金波动率特征。实盘以近 3 年窗口为参考，风控以 5 年窗口回撤为准。保留 v1.9 核心：ADX 双门槛 [10,15)∪[25,∞)、出场状态持久化、八分支归因"
+    },
+    {
+      "strategy_name": "m30_followave",
+      "magic": 661407,
+      "version": "v1.9",
+      "date": "2026-10-21",
+      "description": "v1.9 核心优化：余仓 Trailing Stop 收紧 3.0→2.5×ATR（基于 3Y/5Y 窗口网格扫描验证）。M30 3Y/5Y 双窗口一致性检验：SL=2.5, PT=2.0, Trail=2.5 组合去 Top5 净利分别 +3,051 / +1,412，优于原版 v1.8 (3.0/2.0/3.0) 的 +2,834 / +1,145。关键发现：M15 v2.0 参数 (SL=2.5/PT=4.0/Trail=4.5) 在 M30 上严重失效（3Y +309, 5Y -1,628），两周期最佳出场参数截然不同：M15 需放宽 PT/Trail 让利润跑，M30 需收紧 PT/Trail 早锁利。"
+    },
+    {
+      "strategy_name": "m15_followave",
+      "magic": 661408,
+      "version": "v2.6",
+      "date": "2026-11-24",
+      "description": "新增动量峰值衰减门禁 pk20_r70：多头 pdi / 空头 ndi 在信号根(bar1)不得低于近20根同名DI自身峰值的70%（MOMENTUM_PEAK_WINDOW=20/MOMENTUM_PEAK_RATIO=0.70，走 get_indicator_series 权威序列），否则拒入场。触发案例 261124000/001 的 pdi ratio 0.532/0.509 会被拦。依据 research/followave_momentum_gate_study_2026-11-24.md 六口径验证：am/kline/db × M15/M30，PF 全不劣、净利全改善或持平（am-M30 微降除外），M15 am PF 1.22→1.38 净利+288→+327。连续下降/动能差收缩/combo 候选四口径一致恶化，已排除。gate 自报加 pdi_peak_ratio 键。出场/其余门禁/手数止损均不变，magic 661408 沿用(E10)。"
+    },
+    {
+      "strategy_name": "m30_followave",
+      "magic": 661409,
+      "version": "v2.4",
+      "date": "2026-11-24",
+      "description": "新增动量峰值衰减门禁 pk20_r70：多头 pdi / 空头 ndi 在信号根(bar1)不得低于近20根同名DI自身峰值的70%（MOMENTUM_PEAK_WINDOW=20/MOMENTUM_PEAK_RATIO=0.70，走 get_indicator_series 权威序列），否则拒入场。依据 research/followave_momentum_gate_study_2026-11-24.md 六口径验证：am/kline/db × M15/M30，PF 全不劣、净利全改善或持平（am-M30 微降除外），M30 kline PF 1.04→1.09 净利+1393→+2182。连续下降/动能差收缩/combo 候选四口径一致恶化，已排除。gate 自报加 pdi_peak_ratio 键。出场/其余门禁/手数止损均不变，magic 661409 沿用(E10)。注：M30 当前池内停用，本次只同步代码版本不改启用状态。"
+    },
+    {
+      "strategy_name": "m30_followave_st3_obs_v1",
+      "magic": 661410,
+      "version": "v1.5",
+      "date": "2026-11-23",
+      "description": "入场质量升级：新增 ADX 上限 ADX_MAX=45，拒绝 ADX>45 的衰竭/极端读数入场。依据 research/followave_st3_risk_control_study_2026-11-23.md：cap=45 样本 193 笔/PF 0.86 （无上限 224 笔/PF 0.82），cap=35 仅 125 笔/PF 0.77 反降；用户裁定取 45。六步换版：新文件名 _v1_5.py，旧 v1.4 移 backup/；magic 661410 沿用，入场其余条件/出场/保本均不变。"
+    },
+    {
+      "strategy_name": "entry_score_pro_v3",
+      "magic": 661501,
+      "version": "v3",
+      "date": "2026-10-02",
+      "description": "B档sweep最优参数（tmp/entry_score_sweep_report.md）：score_entry 75→80；sl_atr 0.55→0.8；check_ema20_exit 实现 full 出场体系（保本+回吐止盈+分层trail），修正 v2 trail 数学缺陷 N1。M30 PF 1.09→1.35/WR 28.8%→68.1%。M15 同逻辑复刻 FAIL（PF≤0.80），策略定位 M30-native"
+    },
+    {
+      "strategy_name": "multi_confluence_quant",
+      "magic": 661601,
+      "version": "v1",
+      "date": "2026-06-30",
+      "description": "multi_confluence_quant v1"
+    },
+    {
+      "strategy_name": "ema_regime_m30_v4",
+      "magic": 661701,
+      "version": "v1",
+      "date": "2026-10-09",
+      "description": "EMA20/60 regime首次入库（AB合并，F0无过滤档参数），池内禁用留档。"
+    },
+    {
+      "strategy_name": "ema_regime_m30_v4",
+      "magic": 661703,
+      "version": "v3",
+      "date": "2026-10-15",
+      "description": "全面重构版（针对v2实盘惨败）：① 市况过滤四层（ADX>22 + |nsp|>1.0 + ATR相对>0.8 + 多空不对称）；② 动量确认（MACD方向 + RSI超买超卖 + BB位置门 + 成交量）；③ 入场优化（A模式Z_MAX 0.3→0.15 + 反弹确认，B模式T_FLAT 0.2→0.5 + 持续压缩 + BODY_ATR 0.5→1.0，时间窗口过滤美盘20:30-22:00）；④ 出场重构（chandelier按|nsp0|分三档 2.5/1.8/1.2×ATR，时间止损12h，目标位分批 + 快速止损2h内浮亏>0.8×ATR）。回测不达标（近3年负收益）。"
+    },
+    {
+      "strategy_name": "ema_regime_m30_v4",
+      "magic": 661704,
+      "version": "v4",
+      "date": "2026-10-15",
+      "description": "P1/P2/P3数据驱动优化（针对v3近3年134笔负收益-$186.5）：【P1收紧出场】chandelier档位全面收紧0.3-0.5倍（STRONG 2.5→2.0, MEDIUM 1.8→1.5, WEAK 1.2→1.0），快速止损保持2h内浮亏>0.8×ATR；【P2入场优化】拒绝极端追高|nsp|>4.0 + Z_MAX 0.15→0.25放宽（134笔全A说明0.15太严），动量门收紧（MACD绝对值>0.5 + RSI距边界>5，RSI 65/35替代70/30）；【P3市况过滤】ATR相对门0.8→0.85过滤更多低波期。根因诊断：空头43笔亏$250.9（20.9%胜率），chandelier 115笔亏$612.8，<2h持仓亏$355.5。预期：近3年夏普≥0.6、PnL≥+$150、胜率≥45%（多空保留，提升进出场质量）。"
+    },
+    {
+      "strategy_name": "ema_regime_m30_v5_2",
+      "magic": 661705,
+      "version": "v5.2",
+      "date": "2026-11-05",
+      "description": "【DI/MFI 双指标增强】加入两组此前回测证伪后重新定位的指标：① 入场侧 MFI 背离门：价格创新高/新低但 MFI 方向相反时拒绝入场（做多要求 mfi_direction=up 或 flat，做空要求 mfi_direction=down 或 flat），捕获「价格涨、资金流出」的诱多/诱空陷阱；② 出场侧 DI 反转平仓：pdi<ndi（做多）或 ndi<pdi（做空）触发全平，比 Chandelier 更早感知趋势衰竭。前置研究 backtest/di_mfi_combo_bt.py（20 年 M30 全量）证明：DI 金叉/死叉作为入场信号胜率仅 24%、PF 0.78~0.85，不可独立使用；但作为出场确认（DI 反转）和资金背离过滤（MFI）有增量价值。参数：MFI_DIVERGE enabled、DI_EXIT enabled，均默认开启。"
+    },
+    {
+      "strategy_name": "trend_breakout_buy_m30",
+      "magic": 661801,
+      "version": "v1",
+      "date": "2026-11-01",
+      "description": "初始版本：EMA 交叉 + ADX 上升 + 极值突破。判负禁用（2.5×ATR 出场尺度撑不住趋势回抽，多单 PF 3Y 0.797）。"
+    },
+    {
+      "strategy_name": "trend_breakout_buy_m30",
+      "magic": 661802,
+      "version": "v2",
+      "date": "2026-11-02",
+      "description": "仅做多 + CCI≥150 门禁；出场 12×ATR、时间止损 192h、死叉需连续 3 根确认；声明引擎保护档（分批 12×ATR / 25%，关 BE 与 trail）；STATE_MAX_AGE 72h→168h 并改心跳续期，_load_state 恢复 grace 计数。"
+    },
+    {
+      "strategy_name": "zs_breakout",
+      "magic": 661803,
+      "version": "v2.2",
+      "date": "2026-10-29",
+      "description": "接入引擎保护层：PROTECTION_TICK=True、PARTIAL_TP_ATR=2.0（v2.0 曾关闭分批，2026-10-29 按『所有策略必须分批』决策恢复）、TRAIL_ATR=3.0；保本由引擎 1.0×ATR 执行；未换 magic"
+    },
+    {
+      "strategy_name": "deeprunner",
+      "magic": 661903,
+      "version": "v1.2",
+      "date": "2026-11-09",
+      "description": "维护修复，交易逻辑零改动：generate_signal 成功分支由 6 元组改为 8 元组，第 8 项自报结构化 gates（EMA20/60 排列与 ADX≥20 趋势门、ADX 高于前一根的动态质量门、量能突增确认），并在第 6 项指标快照补齐 adx_prev / volr / entry_bar。修复决策详情面板入场门禁只能显示「未记录」（W9 / S008）。magic / 入场规则 / 出场规则 / 全部参数均不变。"
+    },
+    {
+      "strategy_name": "deeprunner",
+      "magic": 661904,
+      "version": "v1.3",
+      "date": "2026-11-19",
+      "description": "出场深度优化，进场逻辑零改动：HARD_SL_ATR 2.0→3.0、TRAIL_ATR 3.5→6.0。依据 2026-01 脏数据钳制 4900 后的扫描（backtest/deeprunner_exit_sweep.py + deeprunner_sl_sweep.py）：2026 深趋势年盈亏命门是硬止损 2.0×ATR 太紧（2026-02 深回调月 −340 被硬扫），松到 3.0 后转由量退潮 fade 承接，2026 由 +10→+162；全样本 +806→+952（PF 1.24→1.27）、最大回撤 387→221。TRAIL 6.0 配套放宽让单笔吃整段趋势。MAX_HOLD_BARS=96 不变（扫描证实 trailing 先触发、放宽无效果）。进场/量能/fade/BB 缩窄规则均不变。legacy magic 661903（v1.2）加入 STRATEGY_LEGACY_MAGICS 便于持仓续管。"
+    },
+    {
+      "strategy_name": "deeprunner",
+      "magic": 661905,
+      "version": "v1.4",
+      "date": "2026-11-22",
+      "description": "出场新增 ADX 回落离场，进场逻辑零改动：check_ema20_exit 增加一条判据——持仓期间 ADX 从峰值回落 ≥ ADX_DROP_EXIT(=3) 且逆向 DI 接管（多单 NDI>PDI / 空单 PDI>NDI）→ 当根离场（reason='adxdrop'）。依据回测（backtest/deeprunner_adxdrop_exit.py + deeprunner_adxdrop_yearly.py，2026-01 脏数据钳制 4900）：v1.3 松止损代价是扛真反转过头（2026 10-15 S 扛 38 根 −27、02-04 L 扛 3 根 −111），ADX 回落 + 逆向 DI 是事前真反转信号，提前砍掉深亏。DROP=3 + 逆向DI确认：全样本 PF 1.17→1.30、PnL +649→+933、2026 −8→+155、2024 −76→−32；7 小年 5正2负（最稳、无单年依赖）。不要求逆向DI时触发归零，证明逆向DI是规则灵魂。PDI/NDI 走 DataFactory get_indicator()（EA 直供/TA-Lib 兜底，bar1 权威值），缺失时 FAIL-OPEN 跳过该判据。进场/硬止损3.0/TRAIL6.0/量能/fade/BB 缩窄规则均不变。legacy magic 661903/661904 加入便于持仓续管。"
+    },
+    {
+      "strategy_name": "new_follow_wave",
+      "magic": 662001,
+      "version": "v1",
+      "date": "2026-11-06",
+      "description": "新起 M15 趋势波策略（四层链路：①EMA+ADX范围确认趋势 ②±DI定方向 ③MFI/ATR不背离 ④ATR归一进出点）。ADX 上限类常量 ADX_MAX 默认 30，可切 35 对照。出场用引擎保护层（分批 2.0×ATR 半仓+保本+余仓 1.5×ATR trail）。回测见 research/new_follow_wave_m15_bt.py。"
+    },
+    {
+      "strategy_name": "new_follow_wave_m30",
+      "magic": 662002,
+      "version": "v2",
+      "date": "2026-11-07",
+      "description": "五层链路（M15）。未进池。2×2 交叉显示短板在出场。"
+    },
+    {
+      "strategy_name": "new_follow_wave_m15",
+      "magic": 662004,
+      "version": "v4.1",
+      "date": "2026-11-25",
+      "description": "【仅观测增强 · 不升版本/不换 magic/不改文件名】进场决策面板 gates 修复：旧版 generate_signal 把评分位与因子位方向写反（做空单写 score_long=1、因子 label 放进 factors_long），而信号是 SELL → build_entry_context 只把字符串因子 promote 到 gates[信号方向]，SELL 单 entry.gates.short=[] → 决策面板「无门禁」（261124014 实证）。nfw_v4_core.generate_signal 改为按信号方向对齐 (score,factors)。交易逻辑/参数/止损几何零改动。"
+    },
+    {
+      "strategy_name": "new_follow_wave_m30",
+      "magic": 662005,
+      "version": "v4.1",
+      "date": "2026-11-25",
+      "description": "【仅观测增强 · 不升版本/不换 magic/不改文件名】进场决策面板 gates 修复（与 M15 版同步）：旧版 generate_signal 把评分位与因子位方向写反（做空单 score_long=1、因子 label 进 factors_long，而信号是 SELL）→ build_entry_context 只把字符串因子 promote 到 gates[信号方向]，SELL 单 entry.gates.short=[] → 决策面板「无门禁」（261124014 实证）。nfw_v4_core.generate_signal 改为按信号方向对齐 (score,factors)。交易逻辑/参数/止损几何零改动。"
+    },
+    {
+      "strategy_name": "bb_osc_m30",
+      "magic": 662101,
+      "version": "v1",
+      "date": "2026-11-15",
+      "description": "首版（M30）：BB 震荡三形态 §22 基线。最宽松三条件剔趋势、H/U/D 入场、rail/顺势离场/强平三类规则型出场、独立 ATR 倍数保护型 SL/TP(8,8)。按第 20 次裁定 C 回退，不引入中轨触发与完整分批（§23 实测为负贡献）；按裁定 A 接受生产口径六处差异（出场市价、单信号、EA 指标精度、ATR 上限未定、成本口径、成交时序），纸面成绩不等于回测 +1,766。与 H1 版共用 bb_osc_core.py。"
+    },
+    {
+      "strategy_name": "bb_osc_h1",
+      "magic": 662102,
+      "version": "v1",
+      "date": "2026-11-15",
+      "description": "首版（H1）：BB 震荡三形态 §22 基线，与 M30 版共用 bb_osc_core.py。独立参数 k_sl=6 / k_tp=8（第 17 次裁定 #2C 按周期各自最优）。3Y +1,934 / PF1.164 / MDD1,131；三窗口 1Y/3Y/ALL 全正。按第 20 次裁定 C 回退，不引入中轨触发与完整分批（§23 实测为负贡献）；按裁定 A 接受生产口径六处差异（出场市价、单信号、EA 指标精度、ATR 上限未定、成本口径、成交时序）。"
+    },
+    {
+      "strategy_name": "bb_osc_m30",
+      "magic": 662103,
+      "version": "v2",
+      "date": "2026-11-26",
+      "description": "【仅观测增强 · 不升版本/不换 magic/不改文件名】出场 detail 侧变量名热修：11-25 观测增强的 _last_exit_detail 四处误用未定义变量 pos.order_type，导致出场判定每根 M30 换线抛 NameError: name 'pos' is not defined、策略层出场中断（bb_force_close/bb_rail_tp/bb_band_exit 分支）。改为 check_ema20_exit 内由 position 派生的 order_type，并经运行时三分支实测通过。入场判定/参数/手数/止损几何/交易逻辑零改动。"
+    },
+    {
+      "strategy_name": "bb_osc_h1",
+      "magic": 662104,
+      "version": "v2",
+      "date": "2026-11-26",
+      "description": "【仅观测增强 · 不升版本/不换 magic/不改文件名】出场 detail 侧变量名热修：11-25 观测增强的 _last_exit_detail 四处误用未定义变量 pos.order_type，导致出场判定每根换线抛 NameError、策略层出场中断。改为 check_ema20_exit 内由 position 派生的 order_type，并经运行时三分支实测通过。入场判定/参数/手数/止损几何/交易逻辑零改动。"
+    },
+    {
+      "strategy_name": "bb_reverse_h1",
+      "magic": 662105,
+      "version": "v1",
+      "date": "2026-11-26",
+      "description": "首版（H1，未入池、已备份）：ADX>40 两K反向反手 + ADX<=40 用户8组合；出场持到对侧轨+mid_seen+SL1.5ATR+超时24根。"
+    },
+    {
+      "strategy_name": "bb_reverse_m30",
+      "magic": 662106,
+      "version": "v1",
+      "date": "2026-11-26",
+      "description": "首版（M30，未入池、已备份）：ADX>40 两K反向反手 + ADX<=40 用户8组合；出场持到对侧轨+mid_seen+SL1.0ATR+超时48根。"
+    },
+    {
+      "strategy_name": "bb_reverse_h1",
+      "magic": 662107,
+      "version": "v4",
+      "date": "2026-11-30",
+      "description": "单独修 P81 direction 回填 bug：core generate_signal 的 iv['direction'] 原在 _decide() 之前写死为初始 0，致 mark_extreme_entry 恒取 di_key=ndi，多单动能判定用错 DI（回测用 pdi）。改为 _decide() 后与 family/note 统一回填。H1 base 出场不读 di_key，行为零变化；magic 保持 662107。"
+    },
+    {
+      "strategy_name": "bb_reverse_m30",
+      "magic": 662108,
+      "version": "v4",
+      "date": "2026-11-30",
+      "description": "单独修 P81 direction 回填 bug：core generate_signal 的 iv['direction'] 原在 _decide() 之前写死为初始 0，致 mark_extreme_entry 恒取 di_key=ndi，多单动能判定用错 DI（回测用 pdi）。改为 _decide() 后与 family/note 统一回填。M30 v4 出场读 di_key 故实际受益：实证净 +827→+1119/PF1.150→1.195，差异全在多单 82 笔、空单不变。magic 保持 662108。"
+    },
+    {
+      "strategy_name": "sanqing_h1",
+      "magic": 880101,
+      "version": "v1",
+      "date": "2026-06-08",
+      "description": "初始上线：6因子Score≥5，ATR跟踪止损 trail=4.0 hard=2.5"
+    },
+    {
+      "strategy_name": "sanqing_h1",
+      "magic": 880102,
+      "version": "v2",
+      "date": "2026-06-08",
+      "description": "修复出场逻辑：区分盈利/loss阶段，新增 peak_profit 跟踪"
+    },
+    {
+      "strategy_name": "sanqing_h1",
+      "magic": 880103,
+      "version": "v3",
+      "date": "2026-06-09",
+      "description": "双重take profit：trail=1.0 hard=2.0，新增 profit_drawdown_pct=0.25，新增 indicator_values return"
+    },
+    {
+      "strategy_name": "sanqing_h1",
+      "magic": 880104,
+      "version": "v4",
+      "date": "2026-06-11",
+      "description": "新增 tight_exit_mode newsrisk"
+    },
+    {
+      "strategy_name": "sanqing_h1",
+      "magic": 880105,
+      "version": "v5",
+      "date": "2026-06-11",
+      "description": "positionGate：60 candlesK线rangebottom10%禁空、top10%禁多"
+    },
+    {
+      "strategy_name": "sanqing_h1",
+      "magic": 880106,
+      "version": "v6r",
+      "date": "2026-06-21",
+      "description": "回退v6纯with趋-trend逻辑，去掉逆-trend因子；with趋-trend出场加宽至trail=2.5 hard=4.0"
+    },
+    {
+      "strategy_name": "sanqing_h1",
+      "magic": 880107,
+      "version": "v7",
+      "date": "2026-06-22",
+      "description": "ADX>25 趋-trend threshold从5降到4；ADX≤25保持threshold5"
+    },
+    {
+      "strategy_name": "sanqing_h1_upgraded",
+      "magic": 880108,
+      "version": "v13",
+      "date": "2026-09-29",
+      "description": "新6分制入场（趋势±2/触EMA9±2/大实体分阴阳±1/SteepMA±1=满分6，阈值 ADX>25→≥3 否则≥4，双边过线同分不开、不同分取高分侧，修 v12 BUY-first 平局错向——v12 实盘 3/3 硬止损均为该病）+ 放量/吞没降级为 OR 门禁（量>0.8×20均量 或 吞没原条件1.5/1.5/0.5，扫描通过 66.5%≥60% 目标）+ 半仓出场默认开（选项 i：pdd/pdd_forced 首触平 50%，余仓续跑，partial 后 pdd 冷却 3600s 对齐回测次根 bar 再判粒度）。依据 backtest/sanqing_v13_bt.py（H1 四变体+M30 跨周期，回归锚 v11窗口 158笔+1749.2/PF3.01 PASS）：V13 全样本 H1 +7696/PF2.12/回撤2.92% vs 基线 +5161/PF1.83/回撤4.56%，Δ+2535；M30 跨周期四窗 Δ 全正（+1113/+165/+614/+43）同向通过"
+    },
+    {
+      "strategy_name": "timeprofit_ea",
+      "magic": 880202,
+      "version": "v1_original",
+      "date": "2026-08-02",
+      "description": "初始移植：caoruihua/sanqing-ea-mt5 TimeProfitEA"
+    },
+    {
+      "strategy_name": "timeprofit_ea",
+      "magic": 880203,
+      "version": "v3.2",
+      "date": "2026-09-25",
+      "description": "适配 DataFactory v12 H2 合成周期：_check_trend() 主路径 get_cache('H2') 不再恒空——DataFactory 从 H1 K 线合成 H2 K 线并用 TA-Lib 计算 ema_10/ema_30，与原始 MQL5 EA iMA(PERIOD_H2,10/30) 等价。消除 v3.1 用 H1 ema_21/ema_50 近似的精度差异（慢线差 10 根 EMA 导致趋势反转响应迟钝）。回退链保留 H1 ema_21/ema_50 作为兜底。"
+    },
+    {
+      "strategy_name": "h1_breakout",
+      "magic": 880301,
+      "version": "v1.0",
+      "date": "2026-08-01",
+      "description": "H1range突破: 突破20w期range+ADX>25confirm; EMA20trailing+ATR止损"
+    },
+    {
+      "strategy_name": "h1_breakout_v2",
+      "magic": 880302,
+      "version": "v2.0",
+      "date": "2026-10-01",
+      "description": "优化入场：lookback 30、量价确认、两根确认、动态 ADX 上升；出场保持 v1 不变"
+    },
+    {
+      "strategy_name": "gold_auto_research",
+      "magic": 880303,
+      "version": "v3",
+      "date": "2026-06-09",
+      "description": "双重take profit：trail=1.0 hard=2.0，新增 profit_drawdown_pct=0.25，新增 indicator_values return"
+    },
+    {
+      "strategy_name": "gold_auto_research",
+      "magic": 880304,
+      "version": "v4",
+      "date": "2026-06-11",
+      "description": "新增 tight_exit_mode newsrisk"
+    },
+    {
+      "strategy_name": "gold_auto_research",
+      "magic": 880305,
+      "version": "v5",
+      "date": "2026-06-11",
+      "description": "SAFE-DN改为RSI≤35独立封空，防止接近超卖区开空"
+    },
+    {
+      "strategy_name": "gold_auto_research",
+      "magic": 880306,
+      "version": "v8",
+      "date": "2026-09-26",
+      "description": "P0优化：RSI安全阈值70/35→75/30（放宽过滤）、profit_drawdown_pct 0.25→0.35（给利润跑空间）、顺势trail 1.5→1.0（减少回吐）、硬止损3.0/2.0→2.0/1.5（收紧兜底）"
+    },
+    {
+      "strategy_name": "goodma",
+      "magic": 880401,
+      "version": "v3.1_hold_observation",
+      "date": "2026-10-02",
+      "description": "仅新增持仓观察日志（每 30 分钟或每换根一条：浮盈/距SL/距TP/持仓时长），出场逻辑零改动（check_ema20_exit 仍无条件 return False，原版仅服务器侧 SL/TP）。动机：2026-10-02 用户「价格回来了却没动作」报告 P2-1——持仓期零日志加重『引擎是不是死了』的疑虑。不改策略语义，F1_orig 四口径结论继续有效。部署须先归档 20260927_goodma_v2.py（scanner 同名先到先得）。"
+    },
+    {
+      "strategy_name": "kiss",
+      "magic": 880501,
+      "version": "v2",
+      "date": "2026-09-11",
+      "description": "🔴 修上线 23 天零开仓：依赖的 DataFactory 动态键 sma_37/sma_60 不在指标白名单，H1 均线组永远\"不可用\"、回踩均线永远 None，静默 return。fail-loud：关键指标缺失打 warning（限一次）。配合 DataFactory v9（SMA 补 37/60）修复。"
+    },
+    {
+      "strategy_name": "fish_eaten_v4",
+      "magic": 880601,
+      "version": "v1",
+      "date": "2026-08-20",
+      "description": "首次发布：价格回归策略，门禁 + 3层筛子入场 + 吃鱼出场"
+    },
+    {
+      "strategy_name": "fish_bb_reversal_m30",
+      "magic": 880701,
+      "version": "v1",
+      "date": "2026-11-23",
+      "description": "首版上线：BB 假突破反转 M30。破轨回落 + 滚动窄带100根 + ADX[20,25) 入场；中轨 DI 收敛(差≤3)才持有；到轨观察2根 ADX 放大≥2 + 中轨同向才续持。硬 SL 4×ATR0（仅服务器侧 SL，不挂 TP）+ 引擎保护层全套强制接管，无时间止损。信号层基线 PF2.30；叠加风控后 PF1.87 / MDD−212。新 magic 880701（价格回归类 PP88/NN07/VV01），不接管旧 fish_eaten_v5 持仓。"
+    },
+    {
+      "strategy_name": "fish_bb_reversal_h1",
+      "magic": 880702,
+      "version": "v1",
+      "date": "2026-11-23",
+      "description": "首版上线：BB 假突破反转 H1。破轨回落 + 阴线实体 + ADX[20,25) 入场；中轨 DI 收敛(差≤3)才持有；到轨观察2根 ADX 放大≥1 + 中轨同向才续持。硬 SL 3×ATR0（仅服务器侧 SL，不挂 TP）+ 引擎保护层全套强制接管，无时间止损。信号层基线 PF2.11；叠加风控后净+892 / MDD−143。新 magic 880702（价格回归类 PP88/NN07/VV02），不接管旧 fish_eaten_v5 持仓。"
+    }
+  ],
+  "old_trades_groups": [
+    {
+      "strategy": "sanqing_h1_upgraded",
+      "magic": 880108,
+      "n": 1818,
+      "first_open": "2026-07-20 19:15:10",
+      "last_close": "2026-10-19 17:29:18",
+      "total_pnl": -830.02
+    },
+    {
+      "strategy": "gold_auto_research",
+      "magic": 880306,
+      "n": 280,
+      "first_open": "2026-06-12 05:00:48",
+      "last_close": "2026-10-19 15:53:34",
+      "total_pnl": -462.7
+    },
+    {
+      "strategy": "timeprofit_ea",
+      "magic": 880203,
+      "n": 209,
+      "first_open": "2026-09-14 06:50:48",
+      "last_close": "2026-09-24 13:04:02",
+      "total_pnl": -138.04
+    },
+    {
+      "strategy": "m30_bb_deepreturn_optimized",
+      "magic": 661102,
+      "n": 202,
+      "first_open": "2026-07-21 08:28:34",
+      "last_close": "2026-10-20 02:16:31",
+      "total_pnl": -25.72
+    },
+    {
+      "strategy": "m15_followave",
+      "magic": 661401,
+      "n": 200,
+      "first_open": "2026-08-21 22:21:52",
+      "last_close": "2026-10-02 20:15:53",
+      "total_pnl": -249.13
+    },
+    {
+      "strategy": "m30_followave",
+      "magic": 661402,
+      "n": 173,
+      "first_open": "2026-08-24 07:32:35",
+      "last_close": "2026-10-21 15:00:47",
+      "total_pnl": -520.46
+    },
+    {
+      "strategy": "bakome_backup_optimized",
+      "magic": 777006,
+      "n": 119,
+      "first_open": "2026-07-21 08:09:37",
+      "last_close": "2026-08-07 14:18:24",
+      "total_pnl": -2253.53
+    },
+    {
+      "strategy": "rsi_grading_m30_upgraded",
+      "magic": 660904,
+      "n": 112,
+      "first_open": "2026-07-21 11:24:18",
+      "last_close": "2026-09-24 10:52:11",
+      "total_pnl": 194.94
+    },
+    {
+      "strategy": "h1_breakout",
+      "magic": 880301,
+      "n": 98,
+      "first_open": "2026-08-03 19:43:24",
+      "last_close": "2026-08-18 07:03:12",
+      "total_pnl": 199.93
+    },
+    {
+      "strategy": "mfi_bb_m30_upgraded",
+      "magic": 661003,
+      "n": 96,
+      "first_open": "2026-07-22 20:06:08",
+      "last_close": "2026-08-19 14:20:59",
+      "total_pnl": 334.81
+    },
+    {
+      "strategy": "bakome_backup_optimized",
+      "magic": 777004,
+      "n": 90,
+      "first_open": "2026-07-21 11:14:56",
+      "last_close": "2026-07-29 20:19:00",
+      "total_pnl": -1112.69
+    },
+    {
+      "strategy": "m15_followave",
+      "magic": 661408,
+      "n": 86,
+      "first_open": "2026-10-23 18:45:10",
+      "last_close": "2026-11-24 22:00:04",
+      "total_pnl": -537.68
+    },
+    {
+      "strategy": "sanqing_h1",
+      "magic": 880107,
+      "n": 51,
+      "first_open": "2026-06-16 03:53:12",
+      "last_close": "2026-08-18 23:08:30",
+      "total_pnl": -24.04
+    },
+    {
+      "strategy": "new_follow_wave_m15",
+      "magic": 662004,
+      "n": 45,
+      "first_open": "2026-11-09 19:15:04",
+      "last_close": "2026-11-30 13:30:07",
+      "total_pnl": 442.49
+    },
+    {
+      "strategy": "M30_rsi_bb",
+      "magic": 660706,
+      "n": 44,
+      "first_open": "2026-06-15 21:30:22",
+      "last_close": "2026-07-01 23:51:25",
+      "total_pnl": -66.31
+    },
+    {
+      "strategy": "m30_followave_st3_obs_v1",
+      "magic": 661410,
+      "n": 44,
+      "first_open": "2026-11-05 15:00:03",
+      "last_close": "2026-11-26 16:00:08",
+      "total_pnl": 234.13
+    },
+    {
+      "strategy": "fish_eaten",
+      "magic": 661302,
+      "n": 41,
+      "first_open": "2026-09-01 16:59:50",
+      "last_close": "2026-09-03 23:19:13",
+      "total_pnl": -730.31
+    },
+    {
+      "strategy": "M30_rsi_bb",
+      "magic": 777001,
+      "n": 40,
+      "first_open": "2026-06-08 09:05:05",
+      "last_close": "2026-06-11 08:36:57",
+      "total_pnl": 177.23
+    },
+    {
+      "strategy": "m30_followave",
+      "magic": 661409,
+      "n": 34,
+      "first_open": "2026-10-26 08:30:35",
+      "last_close": "2026-11-09 10:06:26",
+      "total_pnl": -58.79
+    },
+    {
+      "strategy": "gold_auto_research",
+      "magic": 777003,
+      "n": 33,
+      "first_open": "2026-06-08 09:05:28",
+      "last_close": "2026-06-11 08:04:07",
+      "total_pnl": 99.52
+    },
+    {
+      "strategy": "bakome_backup",
+      "magic": 777004,
+      "n": 31,
+      "first_open": "2026-07-23 10:00:08",
+      "last_close": "2026-07-24 12:59:33",
+      "total_pnl": -606.94
+    },
+    {
+      "strategy": "m30_bb_deepreturn",
+      "magic": 661101,
+      "n": 29,
+      "first_open": "2026-07-01 06:55:45",
+      "last_close": "2026-08-07 21:20:54",
+      "total_pnl": -89.69
+    },
+    {
+      "strategy": "timeprofit_ea",
+      "magic": 880202,
+      "n": 26,
+      "first_open": "2026-09-11 22:55:15",
+      "last_close": "2026-09-12 03:16:25",
+      "total_pnl": 225.18
+    },
+    {
+      "strategy": "zs_breakout",
+      "magic": 661803,
+      "n": 26,
+      "first_open": "2026-10-19 07:31:02",
+      "last_close": "2026-10-30 11:09:50",
+      "total_pnl": -379.65
+    },
+    {
+      "strategy": "ema_regime_m30",
+      "magic": 661701,
+      "n": 19,
+      "first_open": "2026-10-12 12:31:10",
+      "last_close": "2026-10-16 01:30:41",
+      "total_pnl": -295.44
+    },
+    {
+      "strategy": "m30_followave",
+      "magic": 661407,
+      "n": 19,
+      "first_open": "2026-10-22 03:04:12",
+      "last_close": "2026-10-23 18:30:03",
+      "total_pnl": 188.63
+    },
+    {
+      "strategy": "kiss",
+      "magic": 880501,
+      "n": 16,
+      "first_open": "2026-09-30 23:17:24",
+      "last_close": "2026-10-15 20:15:33",
+      "total_pnl": -127.73
+    },
+    {
+      "strategy": "new_follow_wave_m30",
+      "magic": 662005,
+      "n": 15,
+      "first_open": "2026-11-13 05:30:13",
+      "last_close": "2026-11-30 18:30:10",
+      "total_pnl": 141.76
+    },
+    {
+      "strategy": "rsi_bollinger",
+      "magic": 777777,
+      "n": 15,
+      "first_open": "2026-06-01 03:15:00",
+      "last_close": "2026-06-02 20:12:03",
+      "total_pnl": -95.84
+    },
+    {
+      "strategy": "bb_osc_m30",
+      "magic": 662103,
+      "n": 14,
+      "first_open": "2026-11-23 21:30:11",
+      "last_close": "2026-11-30 13:00:12",
+      "total_pnl": 211.76
+    },
+    {
+      "strategy": "entry_score_pro_v3",
+      "magic": 661501,
+      "n": 14,
+      "first_open": "2026-10-05 19:43:44",
+      "last_close": "2026-10-08 16:28:54",
+      "total_pnl": -135.58
+    },
+    {
+      "strategy": "m15_followave",
+      "magic": 661406,
+      "n": 14,
+      "first_open": "2026-10-21 18:01:42",
+      "last_close": "2026-10-23 10:00:05",
+      "total_pnl": 269.71
+    },
+    {
+      "strategy": "stoch_trend_h1_upgraded",
+      "magic": 661203,
+      "n": 14,
+      "first_open": "2026-07-21 20:38:24",
+      "last_close": "2026-07-24 06:53:51",
+      "total_pnl": -46.01
+    },
+    {
+      "strategy": "M30_rsi_bb",
+      "magic": 660704,
+      "n": 12,
+      "first_open": "2026-06-11 14:30:59",
+      "last_close": "2026-06-12 04:32:58",
+      "total_pnl": -66.57
+    },
+    {
+      "strategy": "bb_reverse_m30",
+      "magic": 662108,
+      "n": 12,
+      "first_open": "2026-11-26 22:30:07",
+      "last_close": "2026-11-30 07:00:49",
+      "total_pnl": 41.52
+    },
+    {
+      "strategy": "mfi_bb_m30",
+      "magic": 661001,
+      "n": 12,
+      "first_open": "2026-06-29 11:19:55",
+      "last_close": "2026-08-07 20:16:15",
+      "total_pnl": -58.03
+    },
+    {
+      "strategy": "stoch_trend_h1_optimized",
+      "magic": 661202,
+      "n": 12,
+      "first_open": "2026-07-15 13:12:38",
+      "last_close": "2026-08-20 12:34:21",
+      "total_pnl": -5.26
+    },
+    {
+      "strategy": "trend_confluence_m30",
+      "magic": 661801,
+      "n": 12,
+      "first_open": "2026-10-13 16:30:25",
+      "last_close": "2026-10-19 09:07:30",
+      "total_pnl": -198.88
+    },
+    {
+      "strategy": "H1_v6_hybrid",
+      "magic": 666666,
+      "n": 11,
+      "first_open": "2026-06-08 14:20:50",
+      "last_close": "2026-06-11 02:51:59",
+      "total_pnl": 9.39
+    },
+    {
+      "strategy": "magic_661003",
+      "magic": 661003,
+      "n": 11,
+      "first_open": "2026-07-28 08:22:54",
+      "last_close": "2026-09-03 20:30:41",
+      "total_pnl": -129.49
+    },
+    {
+      "strategy": "momentum_pulse_pro",
+      "magic": 661301,
+      "n": 10,
+      "first_open": "2026-06-30 17:25:34",
+      "last_close": "2026-08-07 09:46:10",
+      "total_pnl": -108.55
+    },
+    {
+      "strategy": "M30_rsi_bb",
+      "magic": 660705,
+      "n": 9,
+      "first_open": "2026-06-12 09:16:31",
+      "last_close": "2026-06-15 19:32:47",
+      "total_pnl": -28.61
+    },
+    {
+      "strategy": "deeprunner",
+      "magic": 661903,
+      "n": 9,
+      "first_open": "2026-10-29 09:33:18",
+      "last_close": "2026-11-19 22:21:47",
+      "total_pnl": 236.15
+    },
+    {
+      "strategy": "sanqing_h1",
+      "magic": 777002,
+      "n": 9,
+      "first_open": "2026-06-08 09:06:24",
+      "last_close": "2026-06-10 22:48:20",
+      "total_pnl": 11.42
+    },
+    {
+      "strategy": "magic_0",
+      "magic": 0,
+      "n": 8,
+      "first_open": "2026-06-24 09:20:00",
+      "last_close": "2026-07-01 16:48:13",
+      "total_pnl": -182.39
+    },
+    {
+      "strategy": "fish_eaten_v2",
+      "magic": 661302,
+      "n": 7,
+      "first_open": "2026-09-09 04:00:53",
+      "last_close": "2026-09-14 21:08:54",
+      "total_pnl": -187.98
+    },
+    {
+      "strategy": "goodma",
+      "magic": 880401,
+      "n": 7,
+      "first_open": "2026-09-29 17:45:08",
+      "last_close": "2026-10-19 21:47:09",
+      "total_pnl": -180.27
+    },
+    {
+      "strategy": "bb_osc_h1",
+      "magic": 662104,
+      "n": 5,
+      "first_open": "2026-11-24 10:00:12",
+      "last_close": "2026-11-30 11:00:18",
+      "total_pnl": 114.14
+    },
+    {
+      "strategy": "fish_eaten_v4",
+      "magic": 661304,
+      "n": 5,
+      "first_open": "2026-10-15 11:30:26",
+      "last_close": "2026-10-15 20:16:37",
+      "total_pnl": -26.4
+    },
+    {
+      "strategy": "magic_661001",
+      "magic": 661001,
+      "n": 5,
+      "first_open": "2026-08-07 20:30:24",
+      "last_close": "2026-08-08 11:13:25",
+      "total_pnl": -19.67
+    },
+    {
+      "strategy": "magic_880108",
+      "magic": 880108,
+      "n": 5,
+      "first_open": "2026-08-08 03:57:12",
+      "last_close": "2026-08-08 11:13:45",
+      "total_pnl": -9.34
+    },
+    {
+      "strategy": "magic_880202",
+      "magic": 880202,
+      "n": 5,
+      "first_open": "2026-09-12 03:20:57",
+      "last_close": "2026-09-14 06:00:12",
+      "total_pnl": 212.06
+    },
+    {
+      "strategy": "rsi_grading_m30_optimized",
+      "magic": 660903,
+      "n": 5,
+      "first_open": "2026-07-15 13:13:44",
+      "last_close": "2026-07-17 17:39:55",
+      "total_pnl": -28.35
+    },
+    {
+      "strategy": "H1_v6_hybrid",
+      "magic": 660607,
+      "n": 4,
+      "first_open": "2026-06-16 03:43:37",
+      "last_close": "2026-06-19 11:58:47",
+      "total_pnl": -22.08
+    },
+    {
+      "strategy": "bb_reverse_h1",
+      "magic": 662107,
+      "n": 4,
+      "first_open": "2026-11-26 23:00:10",
+      "last_close": "2026-11-30 08:00:13",
+      "total_pnl": 298.1
+    },
+    {
+      "strategy": "magic_661301",
+      "magic": 661301,
+      "n": 4,
+      "first_open": "2026-08-27 18:03:18",
+      "last_close": "2026-08-29 20:53:53",
+      "total_pnl": -467.77
+    },
+    {
+      "strategy": "mfi_bb_m30_optimized",
+      "magic": 661002,
+      "n": 4,
+      "first_open": "2026-07-15 21:04:58",
+      "last_close": "2026-07-17 05:31:57",
+      "total_pnl": -4.92
+    },
+    {
+      "strategy": "sanqing_h1",
+      "magic": 880105,
+      "n": 4,
+      "first_open": "2026-06-12 04:31:15",
+      "last_close": "2026-06-12 05:20:10",
+      "total_pnl": 35.56
+    },
+    {
+      "strategy": "stoch_bollinger",
+      "magic": 888888,
+      "n": 4,
+      "first_open": "2026-06-01 08:00:00",
+      "last_close": "2026-06-02 14:35:05",
+      "total_pnl": 14.8
+    },
+    {
+      "strategy": "ema_regime_m30_v5_1",
+      "magic": 661705,
+      "n": 3,
+      "first_open": "2026-10-19 11:00:14",
+      "last_close": "2026-10-27 03:34:29",
+      "total_pnl": -58.88
+    },
+    {
+      "strategy": "gold_auto_research",
+      "magic": 880305,
+      "n": 3,
+      "first_open": "2026-06-11 13:00:24",
+      "last_close": "2026-06-11 15:26:54",
+      "total_pnl": -29.2
+    },
+    {
+      "strategy": "magic_666666",
+      "magic": 666666,
+      "n": 3,
+      "first_open": "2026-06-08 09:05:14",
+      "last_close": "2026-06-08 12:05:08",
+      "total_pnl": 29.18
+    },
+    {
+      "strategy": "magic_880105",
+      "magic": 880105,
+      "n": 3,
+      "first_open": "2026-06-12 16:20:11",
+      "last_close": "2026-06-12 17:16:44",
+      "total_pnl": 2.19
+    },
+    {
+      "strategy": "rsi_grading_m30",
+      "magic": 660902,
+      "n": 3,
+      "first_open": "2026-06-22 09:08:46",
+      "last_close": "2026-06-26 22:16:38",
+      "total_pnl": 2.11
+    },
+    {
+      "strategy": "rsi_turn_m30",
+      "magic": 777888,
+      "n": 3,
+      "first_open": "2026-06-03 19:30:44",
+      "last_close": "2026-06-03 20:30:48",
+      "total_pnl": -28.53
+    },
+    {
+      "strategy": "stoch_trend_m30",
+      "magic": 660903,
+      "n": 3,
+      "first_open": "2026-06-22 21:46:53",
+      "last_close": "2026-06-26 17:19:33",
+      "total_pnl": -1.53
+    },
+    {
+      "strategy": "H1_v6_hybrid",
+      "magic": 660606,
+      "n": 2,
+      "first_open": "2026-06-13 01:04:27",
+      "last_close": "2026-06-15 06:00:55",
+      "total_pnl": -74.8
+    },
+    {
+      "strategy": "entry_score_pro",
+      "magic": 661501,
+      "n": 2,
+      "first_open": "2026-06-30 18:11:48",
+      "last_close": "2026-07-01 00:22:46",
+      "total_pnl": -14.16
+    },
+    {
+      "strategy": "magic_777002",
+      "magic": 777002,
+      "n": 2,
+      "first_open": "2026-06-11 10:47:09",
+      "last_close": "2026-06-11 15:19:43",
+      "total_pnl": -50.38
+    },
+    {
+      "strategy": "magic_777003",
+      "magic": 777003,
+      "n": 2,
+      "first_open": "2026-06-11 10:47:15",
+      "last_close": "2026-06-11 15:19:50",
+      "total_pnl": -50.22
+    },
+    {
+      "strategy": "magic_777888",
+      "magic": 777888,
+      "n": 2,
+      "first_open": "2026-06-03 21:00:37",
+      "last_close": "2026-06-04 00:42:51",
+      "total_pnl": -10.64
+    },
+    {
+      "strategy": "sanqing_h1",
+      "magic": 880106,
+      "n": 2,
+      "first_open": "2026-06-13 01:57:55",
+      "last_close": "2026-06-13 03:24:04",
+      "total_pnl": 19.38
+    },
+    {
+      "strategy": "H1_v6_hybrid",
+      "magic": 660605,
+      "n": 1,
+      "first_open": "2026-06-12 04:00:13",
+      "last_close": "2026-06-12 04:40:58",
+      "total_pnl": -76.91
+    },
+    {
+      "strategy": "IndependentAgent",
+      "magic": 900001,
+      "n": 1,
+      "first_open": "2026-11-20 21:36:03",
+      "last_close": "2026-11-23 11:33:15",
+      "total_pnl": -21.85
+    },
+    {
+      "strategy": "bb_osc_m30",
+      "magic": 662101,
+      "n": 1,
+      "first_open": "2026-11-16 22:30:10",
+      "last_close": "2026-11-17 00:00:07",
+      "total_pnl": 5.1
+    },
+    {
+      "strategy": "fish_eaten_v5",
+      "magic": 661305,
+      "n": 1,
+      "first_open": "2026-11-06 13:01:08",
+      "last_close": "2026-11-06 13:01:08",
+      "total_pnl": -0.41
+    },
+    {
+      "strategy": "magic_660607",
+      "magic": 660607,
+      "n": 1,
+      "first_open": "2026-06-19 12:02:35",
+      "last_close": "2026-06-19 12:37:28",
+      "total_pnl": -8.9
+    },
+    {
+      "strategy": "magic_660705",
+      "magic": 660705,
+      "n": 1,
+      "first_open": "2026-06-15 17:30:41",
+      "last_close": "2026-06-15 21:39:10",
+      "total_pnl": -29.04
+    },
+    {
+      "strategy": "magic_777001",
+      "magic": 777001,
+      "n": 1,
+      "first_open": "2026-06-11 08:37:07",
+      "last_close": "2026-06-11 10:46:48",
+      "total_pnl": 8.31
+    },
+    {
+      "strategy": "stoch_trend_h1_upgraded",
+      "magic": 661204,
+      "n": 1,
+      "first_open": "2026-07-29 12:00:12",
+      "last_close": "2026-07-29 13:00:42",
+      "total_pnl": -3.54
+    },
+    {
+      "strategy": "test_strategy",
+      "magic": 123456,
+      "n": 1,
+      "first_open": "2026-11-13 10:00:00",
+      "last_close": "2026-11-13 10:30:00",
+      "total_pnl": 10.0
+    }
+  ],
+  "old_signals_groups": [
+    {
+      "strategy": "bb_osc_h1",
+      "magic": 662102,
+      "n": 22974
+    },
+    {
+      "strategy": "bb_osc_m30",
+      "magic": 662101,
+      "n": 17697
+    },
+    {
+      "strategy": "m30_followave_st3_obs_v1",
+      "magic": 661410,
+      "n": 1836
+    },
+    {
+      "strategy": "entry_score_pro_v3",
+      "magic": 661501,
+      "n": 1790
+    },
+    {
+      "strategy": "m15_followave",
+      "magic": 661406,
+      "n": 499
+    },
+    {
+      "strategy": "m30_followave",
+      "magic": 661402,
+      "n": 361
+    },
+    {
+      "strategy": "m15_followave",
+      "magic": 661401,
+      "n": 340
+    },
+    {
+      "strategy": "m30_followave",
+      "magic": 661407,
+      "n": 288
+    },
+    {
+      "strategy": "m15_followave",
+      "magic": 661408,
+      "n": 143
+    },
+    {
+      "strategy": "m30_bb_deepreturn_optimized",
+      "magic": 661102,
+      "n": 123
+    },
+    {
+      "strategy": "sanqing_h1_upgraded",
+      "magic": 880108,
+      "n": 107
+    },
+    {
+      "strategy": "gold_auto_research",
+      "magic": 880306,
+      "n": 95
+    },
+    {
+      "strategy": "m30_followave",
+      "magic": 661409,
+      "n": 50
+    },
+    {
+      "strategy": "new_follow_wave_m15",
+      "magic": 662004,
+      "n": 31
+    },
+    {
+      "strategy": "zs_breakout",
+      "magic": 661803,
+      "n": 24
+    },
+    {
+      "strategy": "ema_regime_m30",
+      "magic": 661701,
+      "n": 19
+    },
+    {
+      "strategy": "bb_osc_m30",
+      "magic": 662103,
+      "n": 18
+    },
+    {
+      "strategy": "kiss",
+      "magic": 880501,
+      "n": 17
+    },
+    {
+      "strategy": "bb_reverse_m30",
+      "magic": 662108,
+      "n": 13
+    },
+    {
+      "strategy": "trend_confluence_m30",
+      "magic": 661801,
+      "n": 12
+    },
+    {
+      "strategy": "new_follow_wave_m30",
+      "magic": 662005,
+      "n": 9
+    },
+    {
+      "strategy": "deeprunner",
+      "magic": 661903,
+      "n": 8
+    },
+    {
+      "strategy": "bb_osc_h1",
+      "magic": 662104,
+      "n": 7
+    },
+    {
+      "strategy": "goodma",
+      "magic": 880401,
+      "n": 7
+    },
+    {
+      "strategy": "bb_reverse_h1",
+      "magic": 662107,
+      "n": 5
+    },
+    {
+      "strategy": "fish_eaten_v4",
+      "magic": 661304,
+      "n": 5
+    },
+    {
+      "strategy": "h1_breakout",
+      "magic": 880301,
+      "n": 5
+    },
+    {
+      "strategy": "sanqing_h1",
+      "magic": 880107,
+      "n": 5
+    },
+    {
+      "strategy": "timeprofit_ea",
+      "magic": 880203,
+      "n": 5
+    },
+    {
+      "strategy": "ema_regime_m30_v5_1",
+      "magic": 661705,
+      "n": 3
+    },
+    {
+      "strategy": "stoch_trend_h1_optimized",
+      "magic": 661202,
+      "n": 2
+    },
+    {
+      "strategy": "fish_eaten_v5",
+      "magic": 661305,
+      "n": 1
+    }
+  ],
+  "old_tables": {
+    "ohlcv": {
+      "rows": 60428,
+      "cols": [
+        "timeframe",
+        "timestamp",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume"
+      ]
+    },
+    "trades": {
+      "rows": 4304,
+      "cols": [
+        "ticket",
+        "symbol",
+        "order_type",
+        "volume",
+        "entry_price",
+        "exit_price",
+        "pnl",
+        "stop_loss",
+        "take_profit",
+        "swap",
+        "commission",
+        "magic",
+        "strategy",
+        "open_time",
+        "close_time",
+        "hold_seconds",
+        "exit_reason",
+        "indicator_snapshot",
+        "mode",
+        "created_at",
+        "signal_id",
+        "context_json",
+        "context_quality"
+      ]
+    },
+    "signals": {
+      "rows": 46499,
+      "cols": [
+        "id",
+        "strategy",
+        "magic",
+        "timeframe",
+        "timestamp",
+        "signal",
+        "score_long",
+        "score_short",
+        "threshold",
+        "factors_long",
+        "factors_short",
+        "indicator_values",
+        "confidence",
+        "price_entry",
+        "ticket",
+        "created_at",
+        "status",
+        "void_reason",
+        "exit_reason",
+        "exit_pnl",
+        "exit_price",
+        "close_time"
+      ]
+    },
+    "account_snapshots": {
+      "rows": 16731,
+      "cols": [
+        "id",
+        "timestamp",
+        "balance",
+        "equity",
+        "margin",
+        "free_margin",
+        "leverage",
+        "floating_pnl",
+        "daily_pnl",
+        "created_at"
+      ]
+    },
+    "risk_states": {
+      "rows": 40,
+      "cols": [
+        "magic",
+        "strategy",
+        "realized_pnl",
+        "consecutive_losses",
+        "exit_timestamps",
+        "realized_loss_blocked",
+        "floating_loss_blocked",
+        "rapid_exit_blocked",
+        "realized_loss_amount_blocked",
+        "consecutive_loss_blocked",
+        "blocked_at",
+        "updated_at"
+      ]
+    },
+    "logs": {
+      "rows": 106482,
+      "cols": [
+        "id",
+        "timestamp",
+        "level",
+        "name",
+        "message",
+        "created_at"
+      ]
+    },
+    "settings": {
+      "rows": 0,
+      "cols": [
+        "key",
+        "value"
+      ]
+    },
+    "news_evaluations": {
+      "rows": 0,
+      "cols": [
+        "id",
+        "event_title",
+        "event_time",
+        "event_country",
+        "event_impact",
+        "expected_bias",
+        "confidence",
+        "reason",
+        "pre_price",
+        "post_price_15m",
+        "post_price_1h",
+        "actual_move_15m",
+        "actual_move_1h",
+        "direction_match",
+        "created_at"
+      ]
+    },
+    "news_bias_reports": {
+      "rows": 0,
+      "cols": [
+        "id",
+        "title",
+        "news_items",
+        "variable_scores",
+        "market_context",
+        "prediction",
+        "entry_price",
+        "verify_price",
+        "verify_result",
+        "verify_at",
+        "popped_up",
+        "summary",
+        "created_at"
+      ]
+    },
+    "news_calendar": {
+      "rows": 116,
+      "cols": [
+        "id",
+        "date",
+        "time",
+        "title",
+        "country",
+        "impact",
+        "forecast",
+        "previous",
+        "actual",
+        "fetched_at"
+      ]
+    },
+    "gold_news": {
+      "rows": 1187,
+      "cols": [
+        "id",
+        "source",
+        "content",
+        "direction",
+        "direction_reason",
+        "direction_confidence",
+        "news_time",
+        "content_en",
+        "fetched_at",
+        "label",
+        "pre_price",
+        "post_price_15m",
+        "post_price_1h",
+        "actual_move_15m",
+        "actual_move_1h",
+        "direction_match",
+        "evaluated_at",
+        "url",
+        "lang"
+      ]
+    },
+    "prediction_reviews": {
+      "rows": 0,
+      "cols": [
+        "id",
+        "report_id",
+        "predicted_direction",
+        "actual_direction",
+        "is_correct",
+        "error_type",
+        "root_cause",
+        "suggestion",
+        "keywords_used",
+        "price_at_prediction",
+        "price_after_15m",
+        "price_after_1h",
+        "price_after_4h",
+        "created_at"
+      ]
+    },
+    "accuracy_stats": {
+      "rows": 0,
+      "cols": [
+        "id",
+        "date",
+        "total",
+        "correct",
+        "accuracy",
+        "breakdown",
+        "created_at"
+      ]
+    },
+    "metadata": {
+      "rows": 3,
+      "cols": [
+        "key",
+        "value"
+      ]
+    },
+    "strategy_versions": {
+      "rows": 75,
+      "cols": [
+        "id",
+        "strategy_name",
+        "magic",
+        "version",
+        "date",
+        "description",
+        "created_at"
+      ]
+    },
+    "reports": {
+      "rows": 4741,
+      "cols": [
+        "id",
+        "type",
+        "title",
+        "summary",
+        "content",
+        "account_balance",
+        "account_equity",
+        "floating_pnl",
+        "daily_pnl",
+        "position_count",
+        "snapshot_id",
+        "created_at"
+      ]
+    },
+    "tick_data": {
+      "rows": 4060,
+      "cols": [
+        "timestamp",
+        "bid",
+        "ask",
+        "spread"
+      ]
+    },
+    "indicator_snapshots": {
+      "rows": 15498,
+      "cols": [
+        "id",
+        "timeframe",
+        "timestamp",
+        "indicators"
+      ]
+    },
+    "chat_sessions": {
+      "rows": 3,
+      "cols": [
+        "id",
+        "title",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "chat_messages": {
+      "rows": 16,
+      "cols": [
+        "id",
+        "session_id",
+        "role",
+        "content",
+        "context_snapshot",
+        "created_at"
+      ]
+    }
+  },
+  "new_trades_groups": [
+    {
+      "strategy": "m15_followave",
+      "magic": 661401,
+      "n": 18
+    },
+    {
+      "strategy": "m30_followave",
+      "magic": 661402,
+      "n": 14
+    },
+    {
+      "strategy": "smoke",
+      "magic": 661901,
+      "n": 10
+    }
+  ],
+  "new_tables": {
+    "ohlcv": {
+      "rows": 546858,
+      "cols": [
+        "timeframe",
+        "timestamp",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume"
+      ]
+    },
+    "signals": {
+      "rows": 704,
+      "cols": [
+        "id",
+        "strategy",
+        "magic",
+        "timeframe",
+        "direction",
+        "status",
+        "position_ticket",
+        "score_long",
+        "score_short",
+        "factors_long",
+        "factors_short",
+        "indicator_values",
+        "confidence",
+        "created_ts",
+        "closed_ts",
+        "exit_reason",
+        "exit_pnl"
+      ]
+    },
+    "trades": {
+      "rows": 42,
+      "cols": [
+        "position_ticket",
+        "strategy",
+        "magic",
+        "direction",
+        "volume",
+        "entry_price",
+        "exit_price",
+        "sl",
+        "tp",
+        "pnl",
+        "open_ts",
+        "close_ts",
+        "hold_seconds",
+        "exit_reason",
+        "mode",
+        "pnl_source"
+      ]
+    },
+    "risk_states": {
+      "rows": 3,
+      "cols": [
+        "magic",
+        "state_json",
+        "updated_ts"
+      ]
+    },
+    "indicator_snapshots": {
+      "rows": 144716,
+      "cols": [
+        "timeframe",
+        "ts",
+        "key",
+        "value"
+      ]
+    },
+    "ohlcv_clean": {
+      "rows": 334280,
+      "cols": [
+        "timeframe",
+        "timestamp",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume"
+      ]
+    },
+    "chat_sessions": {
+      "rows": 0,
+      "cols": [
+        "id",
+        "title",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "chat_messages": {
+      "rows": 0,
+      "cols": [
+        "id",
+        "session_id",
+        "role",
+        "content",
+        "created_at"
+      ]
+    }
+  }
+}

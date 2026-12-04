@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { h, ref, computed, onMounted, watch, reactive } from 'vue'
+import { h, ref, computed, onMounted, onUnmounted, watch, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { fmtRowTime } from '@/utils/timeFormat'
 import { useTradeStore } from '@/stores/trades'
-import { getTradeStats, getTradeAnalysis, getLlmStatus } from '@/api/client'
+import { getTradeStats, getTradeAnalysis, getLlmStatus, getStrategyLogics } from '@/api/client'
 import type { TradeStats, TradeAnalysis } from '@/types'
-import { NTag, NButton, NDataTable, NEmpty, NSkeleton, NAlert, NSpace, NTabs, NTabPane, NGrid, NGi, NStatistic, NCard, NSelect, NDatePicker, NIcon, NSpin, NInput, NModal, NProgress, NPagination } from 'naive-ui'
+import { NTag, NButton, NDataTable, NEmpty, NSkeleton, NAlert, NSpace, NTabs, NTabPane, NGrid, NGi, NStatistic, NCard, NSelect, NDatePicker, NIcon, NSpin, NInput, NModal, NProgress, NPagination, NPopover } from 'naive-ui'
 import { SearchOutline } from '@vicons/ionicons5'
 import StrategyRadar from '@/components/dashboard/StrategyRadar.vue'
 import { getSignals } from '@/api/client'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const store = useTradeStore()
 const refreshLoading = ref(false)
 const activeTab = ref('history')
@@ -239,7 +239,7 @@ const exitReasonLabels: Record<string, string> = {
   'take_profit': t('trades.exit_tp'),
 }
 
-const columns = [
+const columns = computed(() => [
   {
     type: 'expand' as const,
     width: 30,
@@ -247,7 +247,7 @@ const columns = [
   },
   // ticket 为 TEXT 列：普通成交是纯数字，部分平仓记录形如 "12345p1"（见引擎 _execute_partial_close）。
   // 用 numeric 感知的字符串比较，避免 `a.ticket - b.ticket` 对非纯数字票号得到 NaN 导致排序失效。
-  { title: 'Ticket', key: 'ticket', width: 100, sortable: true,
+  { title: t('trades.ticket'), key: 'ticket', width: 100, sortable: true,
     sorter: (a: any, b: any) => String(a.ticket).localeCompare(String(b.ticket), undefined, { numeric: true }) },
   { title: t('trades.strategy'), key: 'strategy', width: 160, sortable: true,
     render(row: any) {
@@ -257,7 +257,7 @@ const columns = [
     }
   },
   {
-    title: 'TF', key: 'timeframe', width: 50, sortable: true,
+    title: t('trades.tf'), key: 'timeframe', width: 50, sortable: true,
     render(row: any) {
       const s = row.strategy?.toLowerCase() || ''
       if (s.includes('h4')) return 'H4'
@@ -329,7 +329,7 @@ const columns = [
       return fmtRowTime(row, 'close_time_ts', 'close_time', 'MM-dd HH:mm:ss')
     }
   },
-]
+])
 
 // ── 策略统计标签页 ──────────────────────────────────────
 
@@ -387,7 +387,7 @@ const voidedSignals = ref<any[]>([])
 const voidedLoading = ref(false)
 const voidedExpandedKeys = ref<(string | number)[]>([])
 
-const voidedColumns = [
+const voidedColumns = computed(() => [
   { type: 'expand' as const, width: 35, renderExpand: (row: any) => {
     const fl = row.factors_long ? JSON.parse(row.factors_long) : []
     const fs = row.factors_short ? JSON.parse(row.factors_short) : []
@@ -419,7 +419,7 @@ const voidedColumns = [
   }},
   { title: t('trades.void_signal_id'), key: 'id', width: 70 },
   { title: t('trades.strategy'), key: 'strategy', width: 100 },
-  { title: 'TF', key: 'timeframe', width: 50,
+  { title: t('trades.tf'), key: 'timeframe', width: 50,
     render(row: any) {
       const s = row.strategy?.toLowerCase() || ''
       if (s.includes('h4')) return 'H4'
@@ -437,7 +437,7 @@ const voidedColumns = [
   },
   { title: t('trades.void_time'), key: 'timestamp', width: 150 },
   { title: t('trades.void_reason'), key: 'void_reason', width: 120 },
-]
+])
 
 async function loadVoided() {
   voidedLoading.value = true
@@ -472,10 +472,10 @@ const summaryCards = computed(() => {
   if (!s) return []
   return [
     { label: t('trades.total_pnl'), value: s.total_net_profit, fmt: (v: any) => `${v >= 0 ? '+' : ''}$${Number(v).toFixed(2)}`, color: s.total_net_profit >= 0 ? '#0ecb81' : '#f6465d' },
-    { label: 'Profit Factor', value: s.profit_factor, fmt: (v: any) => v, color: undefined },
+    { label: t('trades.profit_factor'), value: s.profit_factor, fmt: (v: any) => v, color: undefined },
     { label: t('trades.total_trades'), value: s.total_trades, fmt: (v: any) => String(v), color: undefined },
     { label: t('trades.win_rate'), value: s.win_rate, fmt: (v: any) => `${v}%`, color: s.win_rate >= 50 ? '#0ecb81' : '#f6465d' },
-    { label: 'Expected Payoff', value: s.expected_payoff, fmt: (v: any) => `${v >= 0 ? '+' : ''}$${Number(v).toFixed(2)}`, color: s.expected_payoff >= 0 ? '#0ecb81' : '#f6465d' },
+    { label: t('trades.expected_payoff'), value: s.expected_payoff, fmt: (v: any) => `${v >= 0 ? '+' : ''}$${Number(v).toFixed(2)}`, color: s.expected_payoff >= 0 ? '#0ecb81' : '#f6465d' },
     { label: t('trades.max_consec_loss'), value: s.max_consecutive_losses, fmt: (v: any) => `${v} ${t('trades.times')}`, color: undefined },
   ]
 })
@@ -486,7 +486,7 @@ const statsExpandedRowKeys = ref<string[]>([])
 function renderStatsExpand(row: any) {
   if (!row.versions?.length) return t('trades.no_version_detail')
   const cols = [
-    { title: 'Magic', key: 'magic' },
+    { title: t('trades.magic'), key: 'magic' },
     { title: t('trades.version'), key: 'version' },
     { title: t('trades.total_pnl'), key: 'total_net_profit', render(r: any) {
       const v = r.total_net_profit ?? 0
@@ -495,7 +495,7 @@ function renderStatsExpand(row: any) {
     }},
     { title: t('trades.trade_count'), key: 'total_trades' },
     { title: t('trades.win_rate'), key: 'win_rate', render(r: any) { return `${r.win_rate}%` }},
-    { title: 'PF', key: 'profit_factor', render(r: any) { return r.profit_factor }},
+    { title: t('trades.pf'), key: 'profit_factor', render(r: any) { return r.profit_factor }},
     { title: t('trades.avg_profit_label'), key: 'avg_profit_trade', render(r: any) { return `$${r.avg_profit_trade?.toFixed(2)}` }},
     { title: t('trades.avg_loss_label'), key: 'avg_loss_trade', render(r: any) { return `$${r.avg_loss_trade?.toFixed(2)}` }},
   ]
@@ -521,22 +521,136 @@ const statsTableData = computed(() => {
   })) as any[]
 })
 
-const statsColumns = [
+// ── 策略说明悬停窗（鼠标停留 2s 弹出，点击外部 / ✕ 关闭）──
+const strategyLogics = ref<Record<string, any>>({})
+// 说明语言跟随界面语言，避免中英混杂
+const logicLang = computed<'zh' | 'en'>(() => locale.value.startsWith('zh') ? 'zh' : 'en')
+// 受控弹窗：一个策略名对应一个弹窗实例；hover 计时 2s 后显示，移出不关（需点外部/✕关）
+const popoverVisible = reactive<Record<string, boolean>>({})
+const popoverTimers = new Map<string, ReturnType<typeof setTimeout>>()
+function openPopover(name: string) {
+  if (popoverTimers.has(name)) clearTimeout(popoverTimers.get(name)!)
+  popoverTimers.set(name, setTimeout(() => {
+    popoverVisible[name] = true
+    popoverTimers.delete(name)
+  }, 2000))
+}
+function cancelPopoverTimer(name: string) {
+  // 移出时若未到 2s 则撤销计时；已弹出的窗保持，等用户点外部或 ✕
+  const timer = popoverTimers.get(name)
+  if (timer) { clearTimeout(timer); popoverTimers.delete(name) }
+}
+function closePopover(name: string) {
+  cancelPopoverTimer(name)
+  popoverVisible[name] = false
+}
+// 点击弹窗外部关闭：受控模式下 NPopover 的 onUpdate:show 不保证触发，
+// 用 document 捕获监听兜底；点策略标签/popover 内部不关。
+function onDocClick(e: MouseEvent) {
+  const target = e.target as HTMLElement
+  if (target.closest('.n-popover') || target.closest('[data-strategy-tag]')) return
+  Object.keys(popoverVisible).forEach(k => { popoverVisible[k] = false })
+}
+onMounted(() => document.addEventListener('click', onDocClick, true))
+onUnmounted(() => {
+  document.removeEventListener('click', onDocClick, true)
+  popoverTimers.forEach(t => clearTimeout(t))
+  popoverTimers.clear()
+})
+watch(logicLang, async (lang) => {
+  try { strategyLogics.value = await getStrategyLogics(lang) } catch { strategyLogics.value = {} }
+}, { immediate: true })
+
+function findLogic(name: string): any {
+  if (!name) return null
+  const clean = name.replace(/\(旧\)$/, '').trim()
+  const L = strategyLogics.value
+  if (L[clean]) return L[clean]
+  // 前缀匹配：new_follow_wave_m15 → new_follow_wave 等
+  const k = Object.keys(L).find(key => clean.startsWith(key) || key.startsWith(clean))
+  return k ? L[k] : null
+}
+
+function logicRows(rows: any[], label: string) {
+  if (!rows?.length) return null
+  return h('div', { style: 'margin-top:8px' }, [
+    h('div', { style: 'font-weight:600;font-size:12px;color:#8b94a7;margin-bottom:4px' }, label),
+    h('table', { style: 'width:100%;border-collapse:collapse;font-size:12px' },
+      rows.map(r => h('tr', {}, [
+        h('td', { style: 'padding:3px 6px;color:#e0e0e0;vertical-align:top' }, `${r.name || r.method || '—'}`),
+        h('td', { style: 'padding:3px 6px;color:#a0a8b8;vertical-align:top' },
+          [r.score ? `【${r.score}】` : '', r.detail || r.normal || ''].join(' ')),
+      ]))),
+  ])
+}
+
+function renderStrategyTag(row: any) {
+  const name = row.strategy || ''
+  const logic = findLogic(name)
+  const tag = h(NTag, {
+    size: 'small', type: name.includes('旧') ? 'default' : (name.includes('stoch') ? 'info' : 'warning'),
+    style: 'cursor:help',
+    'data-strategy-tag': name,
+    onMouseenter: () => openPopover(name),
+    onMouseleave: () => cancelPopoverTimer(name),
+  }, { default: () => name })
+  // ✕ 按钮：受控关闭（不依赖 hover 移出）
+  const closeBtn = () => h('button', {
+    type: 'button',
+    'aria-label': t('common.close'),
+    title: t('common.close'),
+    onClick: () => closePopover(name),
+    style: 'float:right;border:none;background:transparent;color:#a0a8b8;cursor:pointer;font-size:16px;line-height:1;padding:0 2px',
+  }, '×')
+  const content = () => {
+    if (!logic) {
+      return h('div', { style: 'max-width:420px;font-size:12px;color:#a0a8b8' }, [
+        closeBtn(),
+        h('div', {}, `${t('trades.strategy')}: ${name}`),
+        h('div', {}, `${t('trades.magic')}: ${row.magic ?? '—'}`),
+        h('div', {}, t('trades.no_logic_doc')),
+      ])
+    }
+    const children: any[] = [
+      closeBtn(),
+      h('div', { style: 'font-weight:700;font-size:13px;margin-bottom:4px' }, logic.desc || name),
+    ]
+    if (logic.exitNote) children.push(h('div', { style: 'font-size:11px;color:#8b94a7;margin-bottom:4px' }, logic.exitNote))
+    const longEntry = logicRows(logic.long?.entry, t('trades.logic_long_entry'))
+    const shortEntry = logicRows(logic.short?.entry, t('trades.logic_short_entry'))
+    const exit = logicRows(logic.long?.exit, t('trades.logic_exit'))
+    if (longEntry) children.push(longEntry)
+    if (shortEntry) children.push(shortEntry)
+    if (exit) children.push(exit)
+    children.push(h('div', { style: 'margin-top:8px;font-size:11px;color:#6b7280' },
+      `${t('trades.magic')}: ${row.magic ?? '—'}  ·  ${row.status || ''}`))
+    return h('div', { style: 'max-width:460px;max-height:420px;overflow:auto' }, children)
+  }
+  return h(NPopover, {
+    show: !!popoverVisible[name],
+    trigger: 'manual',
+    showArrow: true,
+    placement: 'right-start',
+    style: 'max-width:480px',
+    'onUpdate:show': (v: boolean) => { if (!v) closePopover(name) },
+  }, {
+    trigger: () => tag,
+    default: content,
+  })
+}
+
+const statsColumns = computed(() => [
   {
     type: 'expand' as const,
     width: 40,
     renderExpand: renderStatsExpand,
   },
-  { title: 'Magic', key: 'magic', width: 70, fixed: 'left' as const },
+  { title: t('trades.magic'), key: 'magic', width: 70, sortable: true, sorter: (a: any, b: any) => { const x = a.magic, y = b.magic; return typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''), undefined, { numeric: true }); }, fixed: 'left' as const },
   {
-    title: t('trades.strategy'), key: 'strategy', width: 130,
-    render(row: any) {
-      return h(NTag, { size: 'small', type: row.strategy?.includes('stoch') ? 'info' : 'warning' },
-        { default: () => row.strategy }
-      )
-    }
+    title: t('trades.strategy'), key: 'strategy', width: 150, sortable: true, sorter: (a: any, b: any) => { const x = a.strategy, y = b.strategy; return typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''), undefined, { numeric: true }); },
+    render: (row: any) => renderStrategyTag(row),
   },
-  { title: t('trades.total_pnl'), key: 'total_net_profit', width: 100, sortable: true,
+  { title: t('trades.total_pnl'), key: 'total_net_profit', width: 100, sortable: true, sorter: (a: any, b: any) => { const x = a.total_net_profit, y = b.total_net_profit; return typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''), undefined, { numeric: true }); },
     render(row: any) {
       const v = row.total_net_profit ?? 0
       return h('span', { style: { color: v >= 0 ? '#0ecb81' : '#f6465d', fontWeight: 700 } },
@@ -544,45 +658,50 @@ const statsColumns = [
       )
     }
   },
-  { title: t('trades.gross_profit'), key: 'gross_profit', width: 90,
+  { title: t('trades.gross_profit'), key: 'gross_profit', width: 90, sortable: true, sorter: (a: any, b: any) => { const x = a.gross_profit, y = b.gross_profit; return typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''), undefined, { numeric: true }); },
     render(row: any) { return h('span', { style: { color: '#0ecb81' } }, `$${row.gross_profit?.toFixed(2)}`) }
   },
-  { title: t('trades.gross_loss'), key: 'gross_loss', width: 90,
+  { title: t('trades.gross_loss'), key: 'gross_loss', width: 90, sortable: true, sorter: (a: any, b: any) => { const x = a.gross_loss, y = b.gross_loss; return typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''), undefined, { numeric: true }); },
     render(row: any) { return h('span', { style: { color: '#f6465d' } }, `$${row.gross_loss?.toFixed(2)}`) }
   },
-  { title: 'PF', key: 'profit_factor', width: 70,
+  { title: t('trades.pf'), key: 'profit_factor', width: 70, sortable: true,
+    sorter: (a: any, b: any) => {
+      const na = Number(a.profit_factor), nb = Number(b.profit_factor)
+      return (Number.isFinite(na) ? na : -1) - (Number.isFinite(nb) ? nb : -1)
+    },
     render(row: any) { return row.profit_factor }
   },
   { title: t('trades.total_trades'), key: 'total_trades', width: 70, sortable: true },
   {
-    title: t('trades.long_win_rate'), key: 'long_won_pct', width: 90,
+    title: t('trades.long_win_rate'), key: 'long_won_pct', width: 90, sortable: true, sorter: (a: any, b: any) => { const x = a.long_won_pct, y = b.long_won_pct; return typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''), undefined, { numeric: true }); },
     render(row: any) { return `${row.long_trades} (${row.long_won_pct}%)` }
   },
   {
-    title: t('trades.short_win_rate'), key: 'short_won_pct', width: 90,
+    title: t('trades.short_win_rate'), key: 'short_won_pct', width: 90, sortable: true, sorter: (a: any, b: any) => { const x = a.short_won_pct, y = b.short_won_pct; return typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''), undefined, { numeric: true }); },
     render(row: any) { return `${row.short_trades} (${row.short_won_pct}%)` }
   },
-  { title: t('trades.total_win_rate'), key: 'win_rate', width: 70,
+  { title: t('trades.total_win_rate'), key: 'win_rate', width: 70, sortable: true, sorter: (a: any, b: any) => { const x = a.win_rate, y = b.win_rate; return typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''), undefined, { numeric: true }); },
     render(row: any) { return `${row.win_rate}%` }
   },
   {
-    title: t('trades.avg_profit_label'), key: 'avg_profit_trade', width: 90,
+    title: t('trades.avg_profit_label'), key: 'avg_profit_trade', width: 90, sortable: true, sorter: (a: any, b: any) => { const x = a.avg_profit_trade, y = b.avg_profit_trade; return typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''), undefined, { numeric: true }); },
     render(row: any) { return `$${row.avg_profit_trade?.toFixed(2)}` }
   },
   {
-    title: t('trades.avg_loss_label'), key: 'avg_loss_trade', width: 90,
+    title: t('trades.avg_loss_label'), key: 'avg_loss_trade', width: 90, sortable: true, sorter: (a: any, b: any) => { const x = a.avg_loss_trade, y = b.avg_loss_trade; return typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''), undefined, { numeric: true }); },
     render(row: any) { return `$${row.avg_loss_trade?.toFixed(2)}` }
   },
-  { title: t('trades.profit_loss_ratio'), key: 'ratio_avg_profit_loss', width: 90 },
+  { title: t('trades.profit_loss_ratio'), key: 'ratio_avg_profit_loss', width: 90, sortable: true,
+    sorter: (a: any, b: any) => Number(a.ratio_avg_profit_loss || 0) - Number(b.ratio_avg_profit_loss || 0) },
   {
-    title: t('trades.max_profit'), key: 'largest_profit_trade', width: 90,
+    title: t('trades.max_profit'), key: 'largest_profit_trade', width: 90, sortable: true, sorter: (a: any, b: any) => { const x = a.largest_profit_trade, y = b.largest_profit_trade; return typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''), undefined, { numeric: true }); },
     render(row: any) { return `$${row.largest_profit_trade?.toFixed(2)}` }
   },
   {
-    title: t('trades.max_loss'), key: 'largest_loss_trade', width: 90,
+    title: t('trades.max_loss'), key: 'largest_loss_trade', width: 90, sortable: true, sorter: (a: any, b: any) => { const x = a.largest_loss_trade, y = b.largest_loss_trade; return typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''), undefined, { numeric: true }); },
     render(row: any) { return `$${row.largest_loss_trade?.toFixed(2)}` }
   },
-  { title: t('trades.avg_duration'), key: 'avg_hold_seconds', width: 80,
+  { title: t('trades.avg_duration'), key: 'avg_hold_seconds', width: 80, sortable: true, sorter: (a: any, b: any) => { const x = a.avg_hold_seconds, y = b.avg_hold_seconds; return typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''), undefined, { numeric: true }); },
     render(row: any) {
       const sec = row.avg_hold_seconds ?? 0
       if (sec < 60) return `${sec}s`
@@ -590,15 +709,15 @@ const statsColumns = [
       return `${(sec / 3600).toFixed(1)}h`
     }
   },
-  { title: t('trades.consec_win'), key: 'max_consecutive_wins', width: 80 },
-  { title: t('trades.consec_loss'), key: 'max_consecutive_losses', width: 80 },
-  { title: t('trades.consec_win_money'), key: 'max_consecutive_wins_pnl', width: 80,
+  { title: t('trades.consec_win'), key: 'max_consecutive_wins', width: 80, sortable: true },
+  { title: t('trades.consec_loss'), key: 'max_consecutive_losses', width: 80, sortable: true },
+  { title: t('trades.consec_win_money'), key: 'max_consecutive_wins_pnl', width: 80, sortable: true, sorter: (a: any, b: any) => { const x = a.max_consecutive_wins_pnl, y = b.max_consecutive_wins_pnl; return typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''), undefined, { numeric: true }); },
     render(row: any) { return `$${row.max_consecutive_wins_pnl?.toFixed(2)}` }
   },
-  { title: t('trades.consec_loss_money'), key: 'max_consecutive_losses_pnl', width: 80,
+  { title: t('trades.consec_loss_money'), key: 'max_consecutive_losses_pnl', width: 80, sortable: true, sorter: (a: any, b: any) => { const x = a.max_consecutive_losses_pnl, y = b.max_consecutive_losses_pnl; return typeof x === 'number' && typeof y === 'number' ? x - y : String(x ?? '').localeCompare(String(y ?? ''), undefined, { numeric: true }); },
     render(row: any) { return `$${row.max_consecutive_losses_pnl?.toFixed(2)}` }
   },
-]
+])
 </script>
 
 <template>

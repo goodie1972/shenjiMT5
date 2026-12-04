@@ -1,0 +1,46 @@
+---
+name: mfi_bb_m30_optimized
+magic: 661002
+type: 反转
+display: M30 MFI+BB Optimized — 资金流布林带优化版
+desc: MFI+BB 优化版，MFI 双条件门禁 + BB Band 回归 + 4 件套风控
+desc_en: MFI+BB optimized version with MFI dual-condition gate + BB band mean reversion + 4-set risk control
+display_en: M30 MFI+BB Optimized — Money Flow Bollinger Band Optimized
+---
+
+**适用周期：** M30
+
+## 入场逻辑
+### 做多
+| # | 条件 | 说明 |
+|---|---|---|
+| 1 | MFI < 20 或 MFI 方向向上且 < 50 | 双条件门禁 |
+| 2 | close ≤ BB 下轨 | 价格在下轨附近 |
+| 3 | BB 带宽扩张 | 波动率放大 |
+### 做空
+| # | 条件 | 说明 |
+|---|---|---|
+| 1 | MFI > 80 或 MFI 方向向下且 > 50 | 双条件门禁 |
+| 2 | close ≥ BB 上轨 | 价格在上轨附近 |
+| 3 | BB 带宽扩张 | 波动率放大 |
+## 出场逻辑
+| # | 条件 | 说明 |
+|---|---|---|
+| ① | BB 中间回归 | 价格回到 BB 中轨 |
+| ② | 分支反转 | 另一方向信号出现 |
+## 参数说明
+| 参数 | 取值 | 说明 |
+|---|---|---|
+| MFI 超买阈值 | 85 | MFI ≥ 85 触发空方信号（收紧自 80） |
+| MFI 超卖阈值 | 15 | MFI ≤ 15 触发多方信号（收紧自 20） |
+| BB 周期 | 20 | 布林带计算周期 |
+| BB 标准差倍数 | 2.0 | 布林带轨道宽度 |
+| K 线容差 | 2 根 | 触轨信号检测容差（由 3 根降至 2 根） |
+| 入场验证价格容忍度 | ±1.5% | tick 价偏离 BB 轨道超过 ±1.5% 拒单 |
+## 风控
+- 无 ATR 硬止损：出场全部交给 BB 中轨回归 / 半宽 / 顺势反转信号管理，不设时间止损
+- 极宽兜底止损防爆仓：BUY SL=开仓价×0.95，SELL SL=开仓价×1.05
+- 入场二次验证：价格跑出 BB 轨道 ±1.5% 或 MFI 越过反向阈值（>85 / <15）时拒绝入场，防追单
+- 最大持仓：1 单（STRATEGY_POOL 配置）
+## 数据源
+- 依赖指标：`close`, `mfi`, `mfi_direction`, `bb`, `bb_width`

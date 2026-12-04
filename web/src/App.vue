@@ -2,8 +2,14 @@
 import { useAppStore } from './stores/app'
 import { computed } from 'vue'
 import AppShell from './AppShell.vue'
+import { zhCN, dateZhCN, enUS, dateEnUS } from 'naive-ui'
 
 const appStore = useAppStore()
+
+// naive-ui 内置组件（日期选择器/分页/空状态等）必须跟随界面语言，
+// 否则中文界面下会出现 'Start Date' / 'End Date' 等英文残留。
+const naiveLocale = computed(() => appStore.locale === 'en-US' ? enUS : zhCN)
+const naiveDateLocale = computed(() => appStore.locale === 'en-US' ? dateEnUS : dateZhCN)
 
 const themeOverrides = computed(() => ({
   common: {
@@ -97,7 +103,7 @@ const themeOverrides = computed(() => ({
 </script>
 
 <template>
-  <n-config-provider :theme="appStore.naiveTheme" :theme-overrides="themeOverrides">
+  <n-config-provider :theme="appStore.naiveTheme" :theme-overrides="themeOverrides" :locale="naiveLocale" :date-locale="naiveDateLocale">
     <n-message-provider>
       <n-notification-provider>
         <n-dialog-provider>

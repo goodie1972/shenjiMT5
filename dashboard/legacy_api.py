@@ -282,13 +282,40 @@ def api_trades_stats():
             "total_swap": round(sum(float(r["swap"] or 0) for r in rs), 2),
         }
 
+    # 策略名统一从终身档案反查：magic_xxx 兜底值也能还原成真实名称。
+    # 冲突号老策略在 DB 里已标记为 "<name>(旧)"（迁移时写入），档案里是 "<magic>a"。
+    from dashboard import strategy_registry as reg
+
+    def display_name(magic: int, raw: str) -> str:
+        nm = (raw or "").strip()
+        # 哨兵值：magic=0 / unknown_* / 空名都不是真实策略，显示可读文案而非裸 magic。
+        sentinel = magic == 0 or not nm or nm.startswith("unknown_") or nm.startswith("magic_")
+        if nm and not sentinel:
+            return nm
+        e = reg.by_magic(magic)
+        if e:
+            return e.get("name_display") or e.get("name") or nm
+        if sentinel:
+            return "未识别策略" if magic == 0 else (nm or f"未识别策略({magic})")
+        return nm
+
     summary = stats(rows)
     by_magic, by_strategy = {}, {}
     seen: dict[tuple, list] = {}
     for r in rows:
-        seen.setdefault((int(r["magic"]), r["strategy"]), []).append(r)
-    for (magic, strategy), rs in seen.items():
+        magic = int(r["magic"] or 0)
+        nm = display_name(magic, r["strategy"])
+        seen.setdefault((magic, nm), []).append(r)
+    for (magic, name), rs in seen.items():
         s = stats(rs)
-        by_magic[str(magic)] = {**s, "magic": magic, "strategy": strategy}
-        by_strategy[strategy] = {**s}
+        entry = reg.by_magic(magic) or {}
+        versions = [dict(magic=v.get("magic"), magic_label=v.get("magic_label"),
+                         name=v.get("name_display"), status=v.get("status"))
+                    for k, v in reg.all_strategies().items()
+                    if v.get("magic") == magic or v.get("magic_label") == f"{magic}a"]
+        by_magic[str(magic)] = {**s, "magic": magic, "magic_label": entry.get("magic_label", str(magic)),
+                                "strategy": name,
+                                "registry_key": entry.get("registry_key", str(magic)),
+                                "status": entry.get("status", "unknown"), "versions": versions}
+        by_strategy[name] = {**s, "magic": magic, "status": entry.get("status", "unknown")}
     return {"summary": summary, "by_magic": by_magic, "by_strategy": by_strategy}

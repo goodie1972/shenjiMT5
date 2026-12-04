@@ -18,6 +18,7 @@ dist/
 .venv/
 venv/
 .pytest_cache/
+.pytest_*/
 .coverage
 htmlcov/
 
@@ -34,3 +35,6 @@ web/dist/
 
 # Windows 保留名 nul 字面文件（npm/Vite 已知坑，出现即删）
 nul
+
+# 本地 LLM provider 凭据，禁止入库
+ai/llm_providers.json

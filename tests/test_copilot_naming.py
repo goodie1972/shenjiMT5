@@ -67,28 +67,44 @@ def _normalize(text: str) -> str:
 
 
 def _iter_files(root: Path | None = None):
-    if root is not None:
-        for p in root.rglob("*"):
-            if p.is_file() and not (set(p.parts) & SKIP_DIRS):
-                yield p
-        return
-    for p in COPILOT.rglob("*"):
-        if p.is_file() and not (set(p.parts) & SKIP_DIRS):
+    """遍历扫描范围。
+
+    SKIP_DIRS 只匹配**相对扫描根**的路径段。不能用 p.parts 匹配绝对路径：
+    项目坐落在 D:\\backup\\... 时，祖先目录名 'backup' 会让所有文件被静默跳过，
+    卡口形同虚设（4 个规避手法对抗用例因此全部失败）。
+    """
+    def walk(base: Path, suffixes: set[str] | None = None):
+        for p in base.rglob("*"):
+            if not p.is_file():
+                continue
+            if set(p.relative_to(base).parts[:-1]) & SKIP_DIRS:
+                continue
+            if suffixes is not None and p.suffix not in suffixes:
+                continue
             yield p
+
+    if root is not None:
+        yield from walk(root)
+        return
+    yield from walk(COPILOT)
     for p in WIRING:
         if p.is_file():
             yield p
-    for p in WEB_SRC.rglob("*"):
-        if p.is_file() and p.suffix in {".ts", ".vue", ".json"} \
-                and not (set(p.parts) & SKIP_DIRS):
-            yield p
+    yield from walk(WEB_SRC, suffixes={".ts", ".vue", ".json"})
 
 
-def _violations(patterns: list[str], *, root: Path | None = None) -> list[str]:
-    """返回违规清单。root=None 扫描真实范围；root=tmp 时供对抗性测试投放文件。"""
+def _violations(patterns: list[str], *, root: Path | None = None,
+                skip_docs: bool = False) -> list[str]:
+    """返回违规清单。root=None 扫描真实范围；root=tmp 时供对抗性测试投放文件。
+
+    skip_docs=True 排除 copilot/docs/：内部映射表必须点名上游术语才能完成改名，
+    按规则只对代码/模板/UI 执行指纹禁（硬禁仍扫全部文件）。
+    """
     base = root or REPO
     out = []
     for path in _iter_files(root):
+        if skip_docs and root is None and (COPILOT / "docs") in path.parents:
+            continue
         try:
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
@@ -114,7 +130,7 @@ def test_no_upstream_brand_or_legacy_names_anywhere():
 
 def test_no_upstream_fingerprints_in_code_templates_ui():
     """指纹禁清单：代码/模板/UI 不得出现上游类名、自造术语、编号文件、网关路由名。"""
-    assert _violations(FINGERPRINT_FORBIDDEN) == []
+    assert _violations(FINGERPRINT_FORBIDDEN, skip_docs=True) == []
 
 
 def test_copilot_module_is_self_contained():

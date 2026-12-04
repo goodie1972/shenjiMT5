@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import shutil
 import subprocess
@@ -20,6 +21,7 @@ from fastapi import APIRouter, HTTPException
 
 from config import settings
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api")
 
 CFG_PATH = os.path.join(settings.DATA_DIR, "runtime_config.json")
@@ -326,6 +328,74 @@ def api_strategies_batch_remove(body: dict):
 
 
 @router.get("/strategies/logics")
-def api_strategies_logics():
-    """进出场逻辑表（旧库从 md 解析）——占位：返回空表，前端渲染空逻辑面板。"""
-    return {}
+def api_strategies_logics(lang: str = "zh"):
+    """进出场逻辑表：从 strategies/docs/strategies/*.md 实时解析（v4 解析器）。
+    供前端「策略统计」标签悬停 2s 弹出的说明窗使用。"""
+    try:
+        from dashboard.strategy_logics import get_strategy_logics
+        return get_strategy_logics(lang=lang)
+    except Exception as exc:
+        logger.warning("[strategies/logics] 解析失败: %s", exc)
+        return {}
+
+
+@router.get("/strategies/registry")
+def api_strategies_registry():
+    """策略终身档案：全部策略（在线 + 备份）的 magic / 状态 / 程序 / 文档 / 历史统计。"""
+    from dashboard import strategy_registry as reg
+    d = reg._load()
+    return {
+        "version": d.get("version", 1),
+        "generated_at": d.get("generated_at"),
+        "total": len(reg.all_strategies()),
+        "conflict_policy": d.get("conflict_policy", {}),
+        "strategies": reg.all_strategies(),
+    }
+
+
+@router.post("/strategies/restore")
+def api_strategies_restore(body: dict):
+    """从 backup/ 恢复策略（.py + 双语文档）回 strategies/ 并重新加入策略池。"""
+    names = (body or {}).get("names") or []
+    if not names:
+        raise HTTPException(422, "names 为空")
+    from dashboard import strategy_registry as reg
+    restored, errors = [], []
+    root = settings.REPO_ROOT
+    live = os.path.join(root, "strategies")
+    backup = os.path.join(live, "backup")
+    with _cfg_lock:
+        cfg = _load()
+        pool = cfg.get("strategy_pool", {})
+        for name in names:
+            # 在 backup 下递归找 .py
+            found = None
+            for dirpath, _, files in os.walk(backup):
+                for fn in files:
+                    if fn == f"{name}.py" or fn.startswith(name) and fn.endswith(".py"):
+                        found = os.path.join(dirpath, fn)
+                        break
+                if found:
+                    break
+            if not found:
+                errors.append(f"{name}: backup 中未找到 .py")
+                continue
+            stem = os.path.splitext(os.path.basename(found))[0]
+            shutil.copy2(found, os.path.join(live, os.path.basename(found)))
+            restored.append(os.path.basename(found))
+            # 文档
+            for suffix in ("_cn.md", "_en.md"):
+                for dirpath, _, files in os.walk(backup):
+                    cand = next((f for f in files if f.endswith(suffix) and name in f), None)
+                    if cand:
+                        shutil.copy2(os.path.join(dirpath, cand), os.path.join(live, "docs", cand))
+                        restored.append(cand)
+                        break
+            # 加入池（禁用状态，由用户手动启用）
+            e = next((v for v in reg.all_strategies().values() if v.get("name") == name), None)
+            if e and name not in pool:
+                pool[name] = {"magic": e.get("magic", 0), "timeframe": "M30",
+                              "enabled": False, "max_positions": 1, "double_first": False}
+        cfg["strategy_pool"] = pool
+        _save(cfg)
+    return {"ok": True, "restored": restored, "errors": errors}

@@ -81,6 +81,22 @@ export async function resetConfig(key?: string): Promise<void> {
 }
 
 // === 策略池 ===
+// === 策略终身档案 / 说明窗 ===
+export async function getStrategyLogics(lang = 'zh'): Promise<Record<string, any>> {
+  const { data } = await http.get('/strategies/logics', { params: { lang } })
+  return data
+}
+
+export async function getStrategyRegistry(): Promise<Record<string, any>> {
+  const { data } = await http.get('/strategies/registry')
+  return data
+}
+
+export async function restoreStrategies(names: string[]): Promise<{ ok: boolean; restored: string[]; errors: string[] }> {
+  const { data } = await http.post('/strategies/restore', { names })
+  return data
+}
+
 export async function getStrategyPool(): Promise<Record<string, any>> {
   const { data } = await http.get('/config/strategy-pool')
   return data

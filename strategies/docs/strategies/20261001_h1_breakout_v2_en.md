@@ -1,0 +1,100 @@
+---
+name: h1_breakout_v2
+magic: 880302
+type: breakout
+display: H1 Breakout Trend Strategy v2.0
+desc: H1 range breakout + volume confirmation + two-bar confirmation + rising ADX, EMA20 trailing stop, 6-point scoring system
+desc_en: H1 range breakout + volume confirmation + two-bar confirmation + rising ADX, EMA20 trailing stop, 6-point scoring system
+display_en: H1 Breakout Trend Strategy v2.0
+---
+
+**Timeframe:** H1
+
+## Scoring Factors (11 points, threshold 6)
+
+| # | Factor | Score | Description |
+|---|---|---|---|
+| 1 | Break above range high | +4 | close > range high of the past **30** H1 bars (bullish) |
+| 2 | ADX trend confirmation + rising | +3 | ADX > 25 and current ADX > previous ADX (trend confirmed and strengthening) |
+| 3 | DI bullish direction | +2 | +DI > -DI |
+| 4 | Above EMA9 | +0.5 | close > EMA9 (short-term trend up, lower weight to emphasize breakout and ADX) |
+| 5 | Above EMA20 | +0.5 | close > EMA20 (medium-term trend up, lower weight) |
+
+| # | Factor | Score | Description |
+|---|---|---|---|
+| 1 | Break below range low | +4 | close < range low of the past **30** H1 bars (bearish) |
+| 2 | ADX trend confirmation + rising | +3 | ADX > 25 and current ADX > previous ADX (trend confirmed and strengthening) |
+| 3 | DI bearish direction | +2 | -DI > +DI |
+| 4 | Below EMA9 | +0.5 | close < EMA9 (short-term trend down) |
+| 5 | Below EMA20 | +0.5 | close < EMA20 (medium-term trend down) |
+
+## Additional Entry Filters (all must pass, otherwise no signal)
+
+| Filter | Description |
+|---|---|
+| **Volume confirmation** | Current bar volume > 1.5× the 30-bar average volume (avoid false breakouts without participation) |
+| **Two-bar confirmation** | Both the current bar and the previous bar must close beyond the range (either direction, up or down) |
+
+## Position Gates (unchanged from v1)
+
+| Condition | Action |
+|---|---|
+| Price in the top 10% of the last 60 bars | Longs blocked (TOP-GATE) |
+| Price in the bottom 10% of the last 60 bars | Shorts blocked (BOTTOM-GATE) |
+
+## Exit Logic (EMA20 trailing + adaptive ADX, inherited from v1 unchanged)
+
+| Priority | Condition | Description |
+|---|---|---|
+| ① | Hard stop | Exit immediately when loss exceeds 1.5×ATR |
+| ② | EMA20 trailing stop | BUY: bid < EMA20; SELL: ask > EMA20 |
+| ③ | Profit drawdown protection | Holding > 600s, drawdown > 50% of peak, and DI misaligned |
+| ④ | DI flip exit | Holding > 300s, DI direction flipped for 2 consecutive bars |
+
+| ADX State | Trailing Multiplier | Take-Profit Multiplier |
+|---|---|---|
+| Range (ADX ≤ 25) | 1.0 ATR | 1.5 ATR |
+| Medium (25 < ADX ≤ 35) | 1.5 ATR | 2.5 ATR |
+| Strong trend (ADX > 35) | 2.0 ATR | 3.5 ATR |
+
+## Parameters
+
+| Parameter | Value | Description |
+|---|---|---|
+| Range lookback | 30 bars | Raised from 20 in v1 to tighten the breakout threshold |
+| ADX threshold | 25 | ADX > 25 confirms a trending market (+3 points) |
+| ADX rising requirement | current > previous | Dynamic confirmation that the trend is strengthening |
+| Entry score threshold | 6 points | Full score 11 (breakout 4 + ADX 3 + DI 2 + EMA9/20 0.5×2 = 1) |
+| Hard stop | 1.5×ATR | p_hard_atr, also used as the order SL |
+| Take profit | 1.5 / 2.5 / 3.5 ×ATR | Three ADX tiers (runs in parallel with EMA20 trailing) |
+| Trailing stop | 1.0 / 1.5 / 2.0 ×ATR | Three ADX tiers |
+| Profit drawdown protection | >600s, >50% drawdown, DI misaligned | _min_hold_seconds=600 |
+| DI flip exit | Holding > 300s | Requires next-bar confirmation to avoid false flips |
+| Volume multiplier | 1.5 | Current volume must exceed 1.5× the 30-bar average |
+| Confirmation bars | 2 | Two consecutive bars must break the range before scoring |
+
+## Risk Control
+- Hard stop: 1.5×ATR, immediate exit when loss exceeds the limit (highest priority)
+- Position gate: within the 60-bar window, price in the top 10% (price_position>0.90) blocks longs (TOP-GATE); bottom 10% (<0.10) blocks shorts (BOTTOM-GATE), score zeroed
+- Profit drawdown protection: holding >600s, peak-profit drawdown >50% and DI misaligned
+- DI flip exit: detected after 300s, confirmed on the next bar
+- EMA20 trailing stop: BUY bid<EMA20 / SELL ask>EMA20 exits
+- Max positions: 1 (STRATEGY_POOL setting)
+
+## Special Rules
+- Signal threshold: score ≥ 6 triggers entry
+- Range lookback: 30 bars (20 in v1)
+- Data source: all indicators read from DataFactory TA-Lib
+- **Important filter**: both volume confirmation and two-bar confirmation must pass, otherwise return no signal
+
+## Changelog
+v2.0 changes vs v1.0:
+1. Lookback window raised from 20 to 30 to filter noisy breakouts;
+2. Added volume confirmation to avoid false breakouts without participation;
+3. Added two-bar confirmation, greatly reducing false signals;
+4. ADX test changed from static >25 to dynamic >25 and rising (current > previous);
+5. EMA9/EMA20 scores reduced from +1 each to +0.5 each, letting breakout and ADX dominate;
+6. Exit logic preserved exactly from v1 to isolate the entry change.
+
+---
+> This content is generated by AI from historical backtests for reference only. It does not constitute investment advice.

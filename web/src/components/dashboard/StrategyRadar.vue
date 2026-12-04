@@ -81,7 +81,7 @@ const scores = computed<ScoreItem[]>(() => {
   const epScore = Math.min(100, Math.max(0, Math.round((ep + 20) / 40 * 100)))
 
   return [
-    { label: 'Profit Factor', raw: pf, score: pfScore, max: 100, desc: t('radar.desc_pf') },
+    { label: t('radar.profit_factor'), raw: pf, score: pfScore, max: 100, desc: t('radar.desc_pf') },
     { label: t('radar.win_rate'), raw: wr, score: wrScore, max: 100, desc: t('radar.desc_win_rate') },
     { label: t('radar.profit_ratio'), raw: ratio, score: ratioScore, max: 100, desc: t('radar.desc_ratio') },
     { label: t('radar.consec_loss_ctrl'), raw: consec, score: consecScore, max: 100, desc: t('radar.desc_consec') },
@@ -259,7 +259,7 @@ function arrowDown() {
           </tr>
         </thead>
         <tbody>
-          <tr><td>Profit Factor</td><td>25%</td><td>{{ $t('radar.method_pf') }}</td></tr>
+          <tr><td>{{ $t('radar.profit_factor') }}</td><td>25%</td><td>{{ $t('radar.method_pf') }}</td></tr>
           <tr><td>{{ $t('radar.win_rate') }}</td><td>20%</td><td>{{ $t('radar.method_winrate') }}</td></tr>
           <tr><td>{{ $t('radar.profit_ratio') }}</td><td>25%</td><td>{{ $t('radar.method_ratio') }}</td></tr>
           <tr><td>{{ $t('radar.consec_loss_ctrl') }}</td><td>15%</td><td>{{ $t('radar.method_consec') }}</td></tr>
